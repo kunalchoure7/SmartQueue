@@ -320,4 +320,230 @@ describe('QueueLess End-to-End API, RBAC & Atomic Concurrency Suite', () => {
       }
     }
   });
+
+  it('7. Computes dynamic AI wait-time predictions and dispatches smart queue notifications', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Issue 3 walk-in tokens first so our next online customer sits behind 3 tokens
+    for (let i = 1; i <= 3; i++) {
+      const w = await api<{ booking: { id: string; tokenNumber: string } }>('/api/staff/queue/walk-in', {
+        method: 'POST',
+        token: adminToken,
+        body: { branchId: sampleBranchId, serviceId: sampleServiceId, visitorName: `Walk-in Guest ${i}` },
+      });
+      assert.equal(w.status, 201);
+    }
+
+    // Book an online token for customer behind existing waiting tokens
+    const booked = await api<{
+      booking: {
+        id: string;
+        tokenNumber: string;
+        counterId: string;
+        estimatedWaitMinutes: number;
+        customersAhead?: number;
+        waitPrediction?: {
+          estimatedMinutes: number;
+          customersAhead: number;
+          activeCounters: number;
+          avgServiceMinutes: number;
+          factorsSummary: string;
+        };
+      };
+    }>('/api/bookings', {
+      method: 'POST',
+      token: customerToken,
+      body: {
+        organisationId: sampleOrgId,
+        branchId: sampleBranchId,
+        serviceId: sampleServiceId,
+        bookingDate: today,
+        timeSlot: '11:00 – 12:00',
+        isSeniorPriority: false,
+      },
+    });
+    assert.equal(booked.status, 201);
+    const bId = booked.data.booking.id;
+    assert.ok(booked.data.booking.waitPrediction, 'waitPrediction breakdown must be computed');
+    assert.ok(booked.data.booking.waitPrediction!.activeCounters >= 1);
+    assert.ok(booked.data.booking.waitPrediction!.factorsSummary.length > 0);
+
+    // Broadcast a branch delay advisory and confirm customer receives delay notification
+    const delayRes = await api<{ notifiedCount: number; announcement: string }>(
+      `/api/staff/branch/${sampleBranchId}/delay`,
+      {
+        method: 'POST',
+        token: adminToken,
+        body: { delayMinutes: 10, message: 'Server verification slow, ~10m delay.' },
+      }
+    );
+    assert.equal(delayRes.status, 200);
+    assert.ok(delayRes.data.notifiedCount >= 1);
+
+    // Confirm customer notifications contain token_generated and delay
+    const notifsRes = await api<{ notifications: { type: string; tokenId?: string }[] }>('/api/notifications', {
+      token: customerToken,
+    });
+    assert.equal(notifsRes.status, 200);
+    const bookingNotifs = notifsRes.data.notifications.filter((n) => n.tokenId === bId);
+    assert.ok(bookingNotifs.some((n) => n.type === 'token_generated'), 'token_generated notification required');
+    assert.ok(bookingNotifs.some((n) => n.type === 'delay'), 'delay notification required');
+
+    // Clean up by cancelling this booking and confirming cancelled notification
+    const cancelRes = await api<{ booking: { status: string } }>(`/api/bookings/${bId}/cancel`, {
+      method: 'POST',
+      token: customerToken,
+    });
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.data.booking.status, 'cancelled');
+
+    const afterCancelNotifs = await api<{ notifications: { type: string; tokenId?: string }[] }>('/api/notifications', {
+      token: customerToken,
+    });
+    assert.ok(
+      afterCancelNotifs.data.notifications.some((n) => n.tokenId === bId && n.type === 'cancelled'),
+      'cancelled notification required'
+    );
+  });
+
+  it('8. Supports Smart Counter Allocation suggestions, staff override, and missed appointment recall', async () => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Query smart counter allocation suggestion
+    const sugRes = await api<{
+      suggestion: {
+        recommendedCounterId: string;
+        recommendedCounterName: string;
+        alternatives: { counterId: string; counterName: string; score: number; reason: string }[];
+      };
+    }>(`/api/staff/counter-suggestion?branchId=${encodeURIComponent(sampleBranchId)}&serviceId=${encodeURIComponent(sampleServiceId)}`, {
+      token: adminToken,
+    });
+    assert.equal(sugRes.status, 200);
+    assert.ok(sugRes.data.suggestion.recommendedCounterId);
+    assert.ok(sugRes.data.suggestion.alternatives.length > 0);
+
+    // Create a booking to test staff override & missed recall
+    const created = await api<{ booking: { id: string; counterId: string; tokenNumber: string } }>('/api/bookings', {
+      method: 'POST',
+      token: customerToken,
+      body: {
+        organisationId: sampleOrgId,
+        branchId: sampleBranchId,
+        serviceId: sampleServiceId,
+        bookingDate: today,
+        timeSlot: '12:00 – 13:00',
+        isSeniorPriority: false,
+      },
+    });
+    assert.equal(created.status, 201);
+    const bId = created.data.booking.id;
+
+    // Staff overrides counter allocation
+    const targetCounterId = sugRes.data.suggestion.alternatives[0].counterId;
+    const reassign = await api<{ booking: { counterId: string } }>(`/api/staff/queue/${bId}/reassign-counter`, {
+      method: 'POST',
+      token: adminToken,
+      body: { counterId: targetCounterId, reason: 'Balancing counter workload' },
+    });
+    assert.equal(reassign.status, 200);
+    assert.equal(reassign.data.booking.counterId, targetCounterId);
+
+    // Mark booking as missed, then recall into active queue
+    const missRes = await api<{ booking: { status: string } }>(`/api/staff/queue/${bId}/status`, {
+      method: 'POST',
+      token: adminToken,
+      body: { status: 'missed' },
+    });
+    assert.equal(missRes.status, 200);
+    assert.equal(missRes.data.booking.status, 'missed');
+
+    const recallRes = await api<{ booking: { status: string; recallCount: number } }>(
+      `/api/staff/queue/${bId}/requeue-missed`,
+      {
+        method: 'POST',
+        token: adminToken,
+      }
+    );
+    assert.equal(recallRes.status, 200);
+    assert.equal(recallRes.data.booking.status, 'checked_in');
+    assert.ok(recallRes.data.booking.recallCount >= 1);
+
+    // Complete token cleanly
+    await api(`/api/staff/queue/${bId}/status`, {
+      method: 'POST',
+      token: adminToken,
+      body: { status: 'completed' },
+    });
+  });
+
+  it('9. Exposes real Live Queue Heatmap and strictly anonymized Organisation Performance Analytics', async () => {
+    // Public branch heatmap
+    const hmRes = await api<{
+      heatmap: {
+        branchId: string;
+        hourlyCells: { hour: number; trafficLevel: string; tokenCount: number }[];
+        counterActivity: { counterId: string; utilizationPercent: number }[];
+        recommendedQuietHours: string[];
+      };
+    }>(`/api/branches/${sampleBranchId}/heatmap`);
+    assert.equal(hmRes.status, 200);
+    assert.equal(hmRes.data.heatmap.hourlyCells.length, 12, 'Must cover 12 operating hours (08:00-19:00)');
+    assert.ok(hmRes.data.heatmap.counterActivity.length > 0);
+    assert.ok(Array.isArray(hmRes.data.heatmap.recommendedQuietHours));
+
+    // Organisation overview analytics & anonymized feedback check
+    const orgRes = await api<{
+      feedback: Record<string, unknown>[];
+      feedbackSummary: { totalResponses: number; averageRating: number | null; ratingDistribution: unknown[] };
+      heatmaps: unknown[];
+      analytics: {
+        periodStats: { daily: { totalTokens: number }; weekly: { totalTokens: number }; monthly: { totalTokens: number } };
+        dailyTrend: unknown[];
+        serviceDemand: unknown[];
+      };
+    }>(`/api/org/overview?organisationId=${encodeURIComponent(sampleOrgId)}`, {
+      token: adminToken,
+    });
+    assert.equal(orgRes.status, 200);
+    assert.ok(orgRes.data.analytics.periodStats.daily.totalTokens >= 1);
+    assert.equal(orgRes.data.analytics.dailyTrend.length, 14);
+    assert.ok(orgRes.data.analytics.serviceDemand.length > 0);
+    assert.ok(orgRes.data.heatmaps.length > 0);
+    assert.ok(orgRes.data.feedbackSummary.totalResponses >= 1);
+    assert.ok(orgRes.data.feedbackSummary.averageRating !== null);
+
+    // Strict privacy check: zero customerName or userId in organisation feedback
+    for (const fb of orgRes.data.feedback) {
+      assert.equal('customerName' in fb, false, 'Organisation feedback must NEVER leak customerName');
+      assert.equal('userId' in fb, false, 'Organisation feedback must NEVER leak userId');
+    }
+  });
+
+  it('10. Serves enhanced Live Reception Board (zero PII) and live-data AI SmartQueue Assistant', async () => {
+    const boardRes = await api<{
+      branch: { name: string };
+      estimatedWaitMinutes?: number | null;
+      crowdLevel?: string;
+      nextTokens: Record<string, unknown>[];
+      recentlyCompleted?: Record<string, unknown>[];
+    }>(`/api/live-board/${sampleBranchId}`);
+    assert.equal(boardRes.status, 200);
+    assert.ok(typeof boardRes.data.estimatedWaitMinutes === 'number');
+    assert.ok(Array.isArray(boardRes.data.recentlyCompleted));
+    for (const item of [...boardRes.data.nextTokens, ...(boardRes.data.recentlyCompleted ?? [])]) {
+      assert.equal('customerName' in item, false, 'Live Board must NEVER expose customerName');
+      assert.equal('beneficiaryName' in item, false, 'Live Board must NEVER expose beneficiaryName');
+    }
+
+    // AI Assistant answers document & quiet-time questions from real app data
+    const aiDocs = await api<{ reply: string }>('/api/ai/assistant', {
+      method: 'POST',
+      token: customerToken,
+      body: { message: 'What documents are required and what are the least crowded quiet hours?' },
+    });
+    assert.equal(aiDocs.status, 200);
+    assert.ok(aiDocs.data.reply.length > 20);
+  });
 });
+

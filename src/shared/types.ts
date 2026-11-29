@@ -153,6 +153,7 @@ export interface CounterItem {
 export interface QueueRules {
   seniorPriorityEnabled: boolean;
   seniorRatioPerNormal: number; // Fairness rule: e.g., 1 senior served per 2 normal tokens
+  walkInInterleaveRatio?: number; // Fairness rule: e.g., 2 online appointments per 1 walk-in
   noShowGraceMinutes: number;
   maxRecallAttempts: number;
   tokenExpiryMinutes: number;
@@ -218,6 +219,20 @@ export interface OrganisationApplication {
   updatedAt: string;
 }
 
+export interface WaitTimePredictionBreakdown {
+  estimatedMinutes: number;
+  customersAhead: number;
+  activeCounters: number;
+  totalCounters: number;
+  counterAvailabilityRatio: number;
+  avgServiceMinutes: number;
+  historicalAvgMinutes: number | null;
+  historicalSamples: number;
+  confidence: 'high' | 'medium' | 'low';
+  factorsSummary: string;
+  updatedAt: string;
+}
+
 export interface QueueBooking {
   id: string;
   bookingCode: string;
@@ -247,6 +262,9 @@ export interface QueueBooking {
   preparedDocuments: string[];
   estimatedWaitMinutes: number;
   queuePosition: number;
+  customersAhead?: number;
+  waitPrediction?: WaitTimePredictionBreakdown;
+  notifiedMilestones?: string[];
   checkedInAt?: string;
   servingStartedAt?: string;
   completedAt?: string;
@@ -279,6 +297,27 @@ export interface FeedbackRecord {
   createdAt: string;
 }
 
+export interface AnonymizedFeedbackRecord {
+  id: string;
+  branchId: string;
+  branchName: string;
+  serviceName: string;
+  rating: number;
+  serviceExperience: number;
+  waitTimeExperience: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface FeedbackAnalyticsSummary {
+  totalResponses: number;
+  averageRating: number | null;
+  averageServiceExperience: number | null;
+  averageWaitTimeExperience: number | null;
+  ratingDistribution: { stars: number; count: number }[];
+  recentAnonymized: AnonymizedFeedbackRecord[];
+}
+
 export interface NotificationItem {
   id: string;
   userId: string;
@@ -286,7 +325,9 @@ export interface NotificationItem {
     | 'booking_confirmed'
     | 'token_generated'
     | 'position_updated'
+    | 'three_ahead'
     | 'turn_approaching'
+    | 'counter_assigned'
     | 'counter_changed'
     | 'delay'
     | 'cancelled'
@@ -326,7 +367,71 @@ export interface CrowdPredictionResult {
   estimatedWaitMinutes: number | null;
   waitingCount: number;
   activeCounters: number;
+  totalCounters?: number;
+  avgServiceMinutes?: number;
+  historicalSamples?: number;
+  confidence?: 'high' | 'medium' | 'low';
   explanation: string;
+}
+
+export interface CounterAllocationOption {
+  counterId: string;
+  counterName: string;
+  status: CounterItem['status'];
+  capabilityMatch: boolean;
+  waitingAssigned: number;
+  isServing: boolean;
+  avgCounterMinutes: number;
+  estimatedClearMinutes: number;
+  score: number;
+  reason: string;
+}
+
+export interface CounterAllocationSuggestion {
+  branchId: string;
+  serviceId: string;
+  serviceName: string;
+  recommendedCounterId: string | null;
+  recommendedCounterName: string;
+  reason: string;
+  alternatives: CounterAllocationOption[];
+}
+
+export interface HeatmapHourCell {
+  hour: number;
+  label: string;
+  tokenCount: number;
+  avgWaitMinutes: number;
+  trafficLevel: 'low' | 'medium' | 'high';
+}
+
+export interface CounterActivitySummary {
+  counterId: string;
+  counterName: string;
+  status: CounterItem['status'];
+  nowServingToken?: string | null;
+  waitingAssigned: number;
+  servedToday: number;
+  avgServiceMinutes: number | null;
+  utilizationPercent: number;
+}
+
+export interface BranchHeatmapData {
+  branchId: string;
+  branchName: string;
+  city: string;
+  currentLoad: number;
+  currentlyServingCount: number;
+  activeCounters: number;
+  totalCounters: number;
+  avgWaitMinutes: number;
+  crowdLevel: CrowdLevel;
+  predictedPeakHours: string[];
+  recommendedQuietHours: string[];
+  hourlyCells: HeatmapHourCell[];
+  counterActivity: CounterActivitySummary[];
+  totalSamples: number;
+  updatedAt: string;
 }
 
 export interface LiveBoardData {
@@ -352,8 +457,17 @@ export interface LiveBoardData {
     counterName: string;
     isSeniorPriority: boolean;
     status: BookingStatus;
+    estimatedWaitMinutes?: number;
+  }[];
+  recentlyCompleted?: {
+    tokenNumber: string;
+    serviceName: string;
+    counterName: string;
+    completedAt: string;
   }[];
   waitingTotal: number;
+  estimatedWaitMinutes?: number | null;
+  crowdLevel?: CrowdLevel;
   updatedAt: string;
 }
 

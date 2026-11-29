@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
+import { EmptyState, SkeletonCard, SkeletonTable } from '../../components/UiPolish.tsx';
 import { useApp } from '../../context/AppContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import type { FeedbackRecord, FamilyMember, NotificationItem, QueueBooking } from '../../shared/types.ts';
@@ -71,20 +72,18 @@ export const ActiveTokensPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-400">Loading active tokens...</p>
-        ) : bookings.length === 0 ? (
-          <div className="ql-glass rounded-2xl p-10 text-center">
-            <Ticket className="w-8 h-8 text-cyan-300/70 mx-auto" />
-            <p className="mt-3 text-base font-semibold text-white">No active queue tokens</p>
-            <p className="mt-1 text-xs text-slate-300">Book a digital token to avoid physical waiting rooms.</p>
-            <Link
-              to="/customer/book"
-              className="mt-4 ql-neon-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold"
-            >
-              Book Digital Token
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+          <div className="grid md:grid-cols-2 gap-5">
+            <SkeletonCard lines={4} />
+            <SkeletonCard lines={4} />
           </div>
+        ) : bookings.length === 0 ? (
+          <EmptyState
+            icon={<Ticket className="w-6 h-6" />}
+            title="No active queue tokens"
+            description="Book a digital token to avoid physical waiting rooms and receive real-time counter notifications."
+            actionLabel="Book Digital Token"
+            actionTo="/customer/book"
+          />
         ) : (
           <div className="grid md:grid-cols-2 gap-5">
             {bookings.map((b) => (
@@ -213,11 +212,15 @@ export const BookingHistoryPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-400">Loading booking history...</p>
+          <SkeletonTable rows={4} />
         ) : filtered.length === 0 ? (
-          <div className="ql-glass rounded-2xl p-8 text-center text-sm text-slate-400">
-            No bookings found for this filter.
-          </div>
+          <EmptyState
+            icon={<Ticket className="w-6 h-6" />}
+            title="No bookings match this filter"
+            description="Switch filters above or book your next visit to see digital receipts and visit history."
+            actionLabel="Book a Token"
+            actionTo="/customer/book"
+          />
         ) : (
           <div className="ql-glass rounded-2xl overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -275,7 +278,7 @@ export const BookingHistoryPage: React.FC = () => {
 // 3. NOTIFICATIONS & PREFERENCES (/customer/notifications)
 // =========================================================================
 export const NotificationsPage: React.FC = () => {
-  const { user, refreshUser } = useApp();
+  const { user, refreshUser, browserNotifPermission, requestBrowserNotifications, pushToast, refreshUnreadCount } = useApp();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingPrefs, setSavingPrefs] = useState(false);
@@ -294,6 +297,8 @@ export const NotificationsPage: React.FC = () => {
   const markAllRead = async () => {
     await apiFetch('/api/notifications/read-all', { method: 'PATCH' });
     load();
+    void refreshUnreadCount();
+    pushToast({ variant: 'success', title: 'All notifications marked read' });
   };
 
   const togglePref = async (key: keyof NonNullable<typeof user>['notificationPrefs']) => {
@@ -310,6 +315,23 @@ export const NotificationsPage: React.FC = () => {
     }
   };
 
+  const sendTestAlert = () => {
+    pushToast({
+      variant: 'alert',
+      title: 'SmartQueue Live Alert Test',
+      message: 'In-app real-time notifications are working cleanly.',
+    });
+    if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+      try {
+        new window.Notification('SmartQueue Alert Test', {
+          body: 'Browser queue notifications are active for your turns and counter assignments.',
+        });
+      } catch {
+        // ignore in restricted environments
+      }
+    }
+  };
+
   return (
     <CustomerLayout>
       <div className="space-y-6">
@@ -317,17 +339,49 @@ export const NotificationsPage: React.FC = () => {
           <div>
             <h1 className="text-2xl font-display font-bold text-white">Notifications &amp; Alert Preferences</h1>
             <p className="text-sm text-slate-300 mt-1">
-              In-app and live queue alerts are active immediately. Optional Push, Email, and SMS channels activate only
-              when server credentials are configured.
+              Automatic alerts fire for token generated, only 3 customers ahead, turn approaching, counter assigned, queue
+              delays, reschedules, and cancellations.
             </p>
           </div>
-          {items.some((i) => !i.read) && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={markAllRead}
-              className="ql-btn-secondary px-4 py-2 rounded-lg text-xs font-semibold"
+              onClick={sendTestAlert}
+              className="ql-btn-secondary px-3.5 py-2 rounded-lg text-xs font-semibold"
             >
-              Mark All Read
+              Test Alert
+            </button>
+            {items.some((i) => !i.read) && (
+              <button
+                type="button"
+                onClick={markAllRead}
+                className="ql-btn-secondary px-4 py-2 rounded-lg text-xs font-semibold"
+              >
+                Mark All Read
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Browser Notification Permission Banner */}
+        <div className="ql-pearl-glass-soft rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 border border-cyan-400/30">
+          <div className="text-xs sm:text-sm text-slate-200">
+            <strong className="text-white block">Browser Push Notifications</strong>
+            {browserNotifPermission === 'granted'
+              ? 'Enabled — your browser will show live alerts even when switching tabs.'
+              : browserNotifPermission === 'denied'
+                ? 'Blocked in browser site settings. In-app real-time notifications remain active.'
+                : browserNotifPermission === 'unsupported'
+                  ? 'Not supported on this browser. In-app real-time notifications are active.'
+                  : 'Allow browser alerts so you never miss your turn when 3 customers remain ahead.'}
+          </div>
+          {browserNotifPermission === 'default' && (
+            <button
+              type="button"
+              onClick={() => void requestBrowserNotifications()}
+              className="ql-neon-btn px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap"
+            >
+              Enable Browser Notifications
             </button>
           )}
         </div>

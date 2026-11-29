@@ -15,7 +15,7 @@ interface ChatMessage {
 }
 
 export const AskQueueLessWidget: React.FC = () => {
-  const { language, t } = useApp();
+  const { language, t, accessibility, speak } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -45,16 +45,16 @@ export const AskQueueLessWidget: React.FC = () => {
     const p = location.pathname;
     if (p.includes('/book')) {
       return [
+        'Suggest a less crowded time slot right now',
+        'What required documents should I carry?',
         'Explain the token booking steps',
-        'How does senior citizen priority work?',
-        'Can I book using voice input?',
       ];
     }
-    if (p.includes('/history')) {
+    if (p.includes('/customer/')) {
       return [
-        'How do I download a digital receipt?',
-        'Can I cancel or reschedule a booking?',
-        'How do I submit service feedback?',
+        'Check my live queue status and wait time',
+        'Suggest a less crowded slot for my next visit',
+        'What documents do I need for OPD or KYC?',
       ];
     }
     if (p.includes('/register-organisation')) {
@@ -65,9 +65,10 @@ export const AskQueueLessWidget: React.FC = () => {
       ];
     }
     return [
-      'How does SmartQueue work?',
-      'How do I find hospitals in my city?',
-      'How do I enable Easy Access Mode?',
+      'Check my live queue status',
+      'Suggest a less crowded time slot right now',
+      'Help me find a hospital or bank service',
+      'What required documents do I need?',
     ];
   }, [location.pathname]);
 
@@ -122,6 +123,9 @@ export const AskQueueLessWidget: React.FC = () => {
           actions: res.suggestedActions,
         },
       ]);
+      if (accessibility.ttsEnabled) {
+        speak(res.reply);
+      }
       setTimeout(() => {
         scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
       }, 60);

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  Brain,
   Calendar,
   CheckCircle2,
   Clock,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { QueueProgress3DBar } from '../../components/FuturisticVisuals.tsx';
+import { SkeletonCard } from '../../components/UiPolish.tsx';
 import { apiFetch, connectQueueSocket } from '../../lib/api.ts';
 import type { CrowdPredictionResult, QueueBooking } from '../../shared/types.ts';
 import { CustomerLayout } from './CustomerLayout.tsx';
@@ -150,9 +152,7 @@ export const TrackTokenPage: React.FC = () => {
         </div>
 
         {loading && !data ? (
-          <div className="ql-glass rounded-2xl p-10 text-center text-sm text-slate-400">
-            Loading live token status...
-          </div>
+          <SkeletonCard lines={5} />
         ) : error && !data ? (
           <div className="rounded-xl bg-rose-500/15 border border-rose-400/35 p-6 text-sm text-rose-200">{error}</div>
         ) : data && b ? (
@@ -193,7 +193,7 @@ export const TrackTokenPage: React.FC = () => {
                     {b.serviceName} · {b.counterName} · For {b.beneficiaryName} ({b.beneficiaryRelation})
                   </p>
 
-                  <div className="pt-3 grid grid-cols-3 gap-2 sm:gap-3 max-w-lg">
+                  <div className="pt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 max-w-xl">
                     <div className="rounded-xl bg-[#0B1225]/90 border border-blue-400/20 p-2.5 sm:p-3.5">
                       <p className="text-[11px] text-slate-400">Now Serving</p>
                       <p className="mt-1 text-base sm:text-lg font-mono font-bold tabular-nums text-white truncate">
@@ -207,7 +207,13 @@ export const TrackTokenPage: React.FC = () => {
                       </p>
                     </div>
                     <div className="rounded-xl bg-[#0B1225]/90 border border-blue-400/20 p-2.5 sm:p-3.5">
-                      <p className="text-[11px] text-slate-400">Est. Wait</p>
+                      <p className="text-[11px] text-slate-400">Ahead of You</p>
+                      <p className="mt-1 text-base sm:text-lg font-mono font-bold tabular-nums text-white">
+                        {b.status === 'serving' ? '0' : b.customersAhead ?? Math.max(0, b.queuePosition - 1)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-[#0B1225]/90 border border-blue-400/20 p-2.5 sm:p-3.5">
+                      <p className="text-[11px] text-slate-400">AI Est. Wait</p>
                       <p className="mt-1 text-base sm:text-lg font-mono font-bold tabular-nums text-white">
                         {b.status === 'serving' ? '0m' : `${b.estimatedWaitMinutes}m`}
                       </p>
@@ -233,6 +239,44 @@ export const TrackTokenPage: React.FC = () => {
                 <QueueProgress3DBar status={b.status} position={b.queuePosition} />
               </div>
             </div>
+
+            {/* AI Smart Waiting-Time Prediction Breakdown */}
+            {b.waitPrediction && (
+              <div className="ql-glass rounded-2xl p-5 border border-cyan-400/25 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-cyan-300">
+                    <Brain className="w-4 h-4" />
+                    AI Smart Waiting-Time Prediction Engine
+                  </div>
+                  <span className="text-xs font-mono text-slate-300 capitalize">
+                    Confidence: <strong className="text-cyan-300">{b.waitPrediction.confidence}</strong>
+                  </span>
+                </div>
+                <p className="text-xs text-slate-200 leading-relaxed">{b.waitPrediction.factorsSummary}</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
+                  <div className="rounded-xl bg-[#070B18]/75 border border-white/10 p-3">
+                    <span className="text-slate-400 block text-[10px] uppercase">Active Counters</span>
+                    <strong className="text-white text-sm">
+                      {b.waitPrediction.activeCounters}/{b.waitPrediction.totalCounters}
+                    </strong>
+                  </div>
+                  <div className="rounded-xl bg-[#070B18]/75 border border-white/10 p-3">
+                    <span className="text-slate-400 block text-[10px] uppercase">Avg Service Time</span>
+                    <strong className="text-white text-sm">{b.waitPrediction.avgServiceMinutes} min</strong>
+                  </div>
+                  <div className="rounded-xl bg-[#070B18]/75 border border-white/10 p-3">
+                    <span className="text-slate-400 block text-[10px] uppercase">Historical Samples</span>
+                    <strong className="text-white text-sm">{b.waitPrediction.historicalSamples} visits</strong>
+                  </div>
+                  <div className="rounded-xl bg-[#070B18]/75 border border-white/10 p-3">
+                    <span className="text-slate-400 block text-[10px] uppercase">Availability</span>
+                    <strong className="text-cyan-300 text-sm">
+                      {Math.round(b.waitPrediction.counterAvailabilityRatio * 100)}%
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {data.branchAnnouncement && (
               <div className="rounded-xl bg-blue-500/15 border border-cyan-400/30 px-4 py-3.5 flex items-center gap-3 text-xs text-cyan-100">

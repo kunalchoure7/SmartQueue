@@ -4,8 +4,10 @@ import { Router } from 'express';
 import QRCode from 'qrcode';
 import { SUPPORTED_LANGUAGES } from '../src/shared/i18n.ts';
 import type {
+  AnonymizedFeedbackRecord,
   BranchItem,
   CounterItem,
+  FeedbackAnalyticsSummary,
   OrganisationApplication,
   OrganisationCategory,
   OrganisationItem,
@@ -13,7 +15,7 @@ import type {
   ServiceItem,
   UserRole,
 } from '../src/shared/types.ts';
-import { askQueueLessAssistant, parseVoiceBookingIntent } from './ai.ts';
+import { askQueueLessAssistant, parseVoiceBookingIntent, type AssistantOrganisationDetail } from './ai.ts';
 import { getEnvConfig, getIntegrationStatusReport } from './env.ts';
 import { sendOptionalEmail } from './notifications.ts';
 import {
@@ -679,6 +681,15 @@ export function createApiRouter(): Router {
     });
   });
 
+  // Live Queue Heatmap for any active branch (publicly safe aggregated traffic data, zero PII)
+  router.get('/branches/:branchId/heatmap', (req, res) => {
+    const branch = store.getState().branches.find((b) => b.id === req.params.branchId && b.active);
+    if (!branch) return res.status(404).json({ error: 'Branch not found.' });
+    const heatmap = store.computeBranchHeatmap(branch.id);
+    if (!heatmap) return res.status(404).json({ error: 'Heatmap unavailable.' });
+    res.json({ heatmap });
+  });
+
   // =========================================================================
   // 5. CUSTOMER DIGITAL TOKEN BOOKING, LIVE TRACKING, CANCELLATION, RESCHEDULING
   // =========================================================================
@@ -1109,8 +1120,206 @@ export function createApiRouter(): Router {
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .slice(0, 30);
     const services = store.getState().services.filter((s) => s.branchId === branch.id && s.active);
+    const heatmap = store.computeBranchHeatmap(branch.id);
+    const counterSuggestions = services.map((s) => store.suggestOptimalCounter(branch.id, s.id));
 
-    res.json({ organisation: org, branches, branch, counters, waitingQueue, servingTokens, history, services });
+    res.json({
+      organisation: org,
+      branches,
+      branch,
+      counters,
+      waitingQueue,
+      servingTokens,
+      history,
+      services,
+      heatmap,
+      counterSuggestions,
+    });
+  });
+
+  router.get('/staff/counter-suggestion', staffGuard, (req: AuthRequest, res) => {
+    const branchId = typeof req.query.branchId === 'string' ? req.query.branchId : '';
+    const serviceId = typeof req.query.serviceId === 'string' ? req.query.serviceId : '';
+    const authBranches = getAuthorizedBranchesForStaff(req.user!);
+    if (!authBranches.some((b) => b.id === branchId)) {
+      return res.status(403).json({ error: 'Not authorised for this branch.' });
+    }
+    if (!serviceId) {
+      return res.status(400).json({ error: 'serviceId is required.' });
+    }
+    const suggestion = store.suggestOptimalCounter(branchId, serviceId);
+    res.json({ suggestion });
+  });
+
+  router.post('/staff/queue/:bookingId/reassign-counter', staffGuard, async (req: AuthRequest, res) => {
+    const { counterId, reason } = req.body as { counterId?: string; reason?: string };
+    const booking = store.getState().bookings.find((b) => b.id === req.params.bookingId);
+    if (!booking) return res.status(404).json({ error: 'Booking not found.' });
+
+    const authBranches = getAuthorizedBranchesForStaff(req.user!);
+    if (!authBranches.some((b) => b.id === booking.branchId)) {
+      return res.status(403).json({ error: 'Not authorised for this branch.' });
+    }
+    if (!['waiting', 'checked_in', 'serving'].includes(booking.status)) {
+      return res.status(400).json({ error: `Cannot reassign counter for booking in status "${booking.status}".` });
+    }
+
+    const targetCounter = store
+      .getState()
+      .counters.find((c) => c.id === counterId && c.branchId === booking.branchId && c.status !== 'closed');
+    if (!targetCounter) {
+      return res.status(404).json({ error: 'Target counter not found or closed.' });
+    }
+
+    await store.withAtomicLock(() => {
+      const now = new Date().toISOString();
+      const prevCounterName = booking.counterName;
+      if (booking.status === 'serving') {
+        const oldCtr = store.getState().counters.find((c) => c.currentTokenId === booking.id);
+        if (oldCtr && oldCtr.id !== targetCounter.id) {
+          oldCtr.currentTokenId = null;
+          oldCtr.currentTokenNumber = null;
+        }
+        targetCounter.currentTokenId = booking.id;
+        targetCounter.currentTokenNumber = booking.tokenNumber;
+      }
+
+      booking.counterId = targetCounter.id;
+      booking.counterName = targetCounter.name;
+      booking.updatedAt = now;
+      booking.auditTrail.push({
+        at: now,
+        actor: req.user!.fullName,
+        action: 'counter.reassigned',
+        detail: `Counter changed from ${prevCounterName} to ${targetCounter.name}${reason ? ` (${reason.trim().slice(0, 120)})` : ''}.`,
+      });
+      store.recalculateBranchQueue(booking.branchId);
+      store.createNotification(
+        booking.userId,
+        'counter_assigned',
+        `Counter Assigned: ${targetCounter.name}`,
+        `Token ${booking.tokenNumber} at ${booking.branchName} is now assigned to ${targetCounter.name}.`,
+        booking.id
+      );
+      store.addAuditLog({
+        actorId: req.user!.id,
+        actorName: req.user!.fullName,
+        actorRole: req.user!.role,
+        action: 'counter.reassigned',
+        targetType: 'booking',
+        targetId: booking.id,
+        summary: `Reassigned token ${booking.tokenNumber} to ${targetCounter.name}.`,
+      });
+    });
+
+    broadcastBranchSnapshot(booking.branchId);
+    res.json({ booking, message: `Assigned ${booking.tokenNumber} to ${targetCounter.name}.` });
+  });
+
+  router.post('/staff/queue/:bookingId/requeue-missed', staffGuard, async (req: AuthRequest, res) => {
+    const booking = store.getState().bookings.find((b) => b.id === req.params.bookingId);
+    if (!booking) return res.status(404).json({ error: 'Booking not found.' });
+
+    const authBranches = getAuthorizedBranchesForStaff(req.user!);
+    if (!authBranches.some((b) => b.id === booking.branchId)) {
+      return res.status(403).json({ error: 'Not authorised for this branch.' });
+    }
+    if (booking.status !== 'missed') {
+      return res.status(400).json({ error: 'Only missed appointments can be recalled into the active queue.' });
+    }
+
+    const org = store.getState().organisations.find((o) => o.id === booking.organisationId);
+    const maxRecalls = Math.max(1, org?.queueRules.maxRecallAttempts ?? 2);
+    if (booking.recallCount > maxRecalls) {
+      return res.status(400).json({
+        error: `Recall limit (${maxRecalls}) exceeded for token ${booking.tokenNumber}. Please issue a new token.`,
+      });
+    }
+
+    await store.withAtomicLock(() => {
+      const now = new Date().toISOString();
+      booking.status = 'checked_in';
+      booking.checkedInAt = now;
+      booking.updatedAt = now;
+      const suggestion = store.suggestOptimalCounter(booking.branchId, booking.serviceId);
+      if (suggestion.recommendedCounterId) {
+        booking.counterId = suggestion.recommendedCounterId;
+        booking.counterName = suggestion.recommendedCounterName;
+      }
+      booking.auditTrail.push({
+        at: now,
+        actor: req.user!.fullName,
+        action: 'booking.requeued',
+        detail: `Missed appointment recalled and re-inserted into active queue at ${booking.counterName} (attempt #${booking.recallCount}).`,
+      });
+      store.recalculateBranchQueue(booking.branchId);
+      store.createNotification(
+        booking.userId,
+        'rescheduled',
+        `Token ${booking.tokenNumber} Recalled to Queue`,
+        `Your missed appointment at ${booking.branchName} was re-queued at position #${booking.queuePosition} (${booking.counterName}).`,
+        booking.id
+      );
+      store.addAuditLog({
+        actorId: req.user!.id,
+        actorName: req.user!.fullName,
+        actorRole: req.user!.role,
+        action: 'booking.requeued',
+        targetType: 'booking',
+        targetId: booking.id,
+        summary: `Re-queued missed token ${booking.tokenNumber} at ${booking.branchName}.`,
+      });
+    });
+
+    broadcastBranchSnapshot(booking.branchId);
+    res.json({ booking, message: `Token ${booking.tokenNumber} re-inserted into live queue.` });
+  });
+
+  router.post('/staff/branch/:branchId/delay', staffGuard, async (req: AuthRequest, res) => {
+    const { delayMinutes, message } = req.body as { delayMinutes?: number; message?: string };
+    const authBranches = getAuthorizedBranchesForStaff(req.user!);
+    const branch = authBranches.find((b) => b.id === req.params.branchId);
+    if (!branch) return res.status(403).json({ error: 'Not authorised for this branch.' });
+
+    const mins = Math.max(5, Math.min(180, Math.round(Number(delayMinutes) || 15)));
+    const note = (message || `Queue experiencing an estimated ${mins}-minute delay. Thank you for your patience.`).trim().slice(0, 280);
+
+    let notifiedCount = 0;
+    await store.withAtomicLock(() => {
+      branch.announcement = note;
+      const waiting = store
+        .getState()
+        .bookings.filter((b) => b.branchId === branch.id && (b.status === 'waiting' || b.status === 'checked_in'));
+      for (const b of waiting) {
+        b.estimatedWaitMinutes = Math.max(1, b.estimatedWaitMinutes + mins);
+        if (b.waitPrediction) {
+          b.waitPrediction.estimatedMinutes = b.estimatedWaitMinutes;
+          b.waitPrediction.factorsSummary = `${b.waitPrediction.factorsSummary} (+${mins}m delay advisory)`;
+        }
+        if (b.userId !== 'walkin') {
+          store.createNotification(
+            b.userId,
+            'delay',
+            `Queue Delay Notice (~${mins} min)`,
+            `${branch.name}: ${note} Updated est. wait for ${b.tokenNumber}: ~${b.estimatedWaitMinutes} min.`,
+            b.id
+          );
+          notifiedCount += 1;
+        }
+      }
+      store.addAuditLog({
+        actorId: req.user!.id,
+        actorName: req.user!.fullName,
+        actorRole: req.user!.role,
+        action: 'branch.delay_notified',
+        targetType: 'branch',
+        targetId: branch.id,
+        summary: `Broadcasted ${mins}-minute delay notice to ${notifiedCount} waiting customer(s) at ${branch.name}.`,
+      });
+    });
+
+    broadcastBranchSnapshot(branch.id);
+    res.json({ notifiedCount, announcement: branch.announcement });
   });
 
   router.post('/staff/queue/call-next', staffGuard, async (req: AuthRequest, res) => {
@@ -1183,9 +1392,9 @@ export function createApiRouter(): Router {
       store.recalculateBranchQueue(branch.id);
       store.createNotification(
         nextToken.userId,
-        'turn_approaching',
-        `Now Serving: ${nextToken.tokenNumber}`,
-        `Please proceed to ${counter.name} at ${branch.name}.`,
+        'counter_assigned',
+        `Counter Assigned — Now Serving ${nextToken.tokenNumber}`,
+        `Please proceed immediately to ${counter.name} at ${branch.name}.`,
         nextToken.id
       );
       store.addAuditLog({
@@ -1449,7 +1658,90 @@ export function createApiRouter(): Router {
       .users.filter((u) => u.organisationId === org.id && ['staff_operator', 'organisation_admin', 'organisation_owner'].includes(u.role))
       .map(sanitizeUser);
     const bookings = store.getState().bookings.filter((b) => b.organisationId === org.id);
-    const feedback = store.getState().feedback.filter((f) => f.organisationId === org.id);
+    const feedbackRaw = store.getState().feedback.filter((f) => f.organisationId === org.id);
+
+    // Strictly anonymize feedback for organisation analytics (zero customer PII: no customerName or userId)
+    const anonymizedFeedback: AnonymizedFeedbackRecord[] = feedbackRaw.map((f) => ({
+      id: f.id,
+      branchId: f.branchId,
+      branchName: f.branchName,
+      serviceName: f.serviceName,
+      rating: f.rating,
+      serviceExperience: f.serviceExperience,
+      waitTimeExperience: f.waitTimeExperience,
+      comment: f.comment,
+      createdAt: f.createdAt,
+    }));
+
+    const ratingDist = [5, 4, 3, 2, 1].map((stars) => ({
+      stars,
+      count: anonymizedFeedback.filter((f) => f.rating === stars).length,
+    }));
+
+    const feedbackSummary: FeedbackAnalyticsSummary = {
+      totalResponses: anonymizedFeedback.length,
+      averageRating: anonymizedFeedback.length
+        ? Math.round((anonymizedFeedback.reduce((s, f) => s + f.rating, 0) / anonymizedFeedback.length) * 10) / 10
+        : null,
+      averageServiceExperience: anonymizedFeedback.length
+        ? Math.round((anonymizedFeedback.reduce((s, f) => s + f.serviceExperience, 0) / anonymizedFeedback.length) * 10) / 10
+        : null,
+      averageWaitTimeExperience: anonymizedFeedback.length
+        ? Math.round((anonymizedFeedback.reduce((s, f) => s + f.waitTimeExperience, 0) / anonymizedFeedback.length) * 10) / 10
+        : null,
+      ratingDistribution: ratingDist,
+      recentAnonymized: anonymizedFeedback.slice(0, 30),
+    };
+
+    const computePeriodMetrics = (subset: QueueBooking[]) => {
+      const comp = subset.filter((b) => b.status === 'completed');
+      const canc = subset.filter((b) => b.status === 'cancelled');
+      const miss = subset.filter((b) => b.status === 'missed');
+      return {
+        totalTokens: subset.length,
+        completed: comp.length,
+        cancelled: canc.length,
+        missed: miss.length,
+        onlineCount: subset.filter((b) => b.source !== 'walk_in' && b.source !== 'kiosk').length,
+        walkInCount: subset.filter((b) => b.source === 'walk_in' || b.source === 'kiosk').length,
+        avgWaitMinutes: comp.length
+          ? Math.round(comp.reduce((s, b) => s + (b.actualWaitMinutes ?? b.estimatedWaitMinutes), 0) / comp.length)
+          : null,
+        avgServiceMinutes: comp.length
+          ? Math.round(comp.reduce((s, b) => s + (b.actualServiceMinutes ?? 10), 0) / comp.length)
+          : null,
+      };
+    };
+
+    const nowMs = Date.now();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const weekCutoff = nowMs - 7 * 86400000;
+    const monthCutoff = nowMs - 30 * 86400000;
+
+    const periodStats = {
+      daily: computePeriodMetrics(bookings.filter((b) => b.bookingDate === todayStr || b.createdAt.slice(0, 10) === todayStr)),
+      weekly: computePeriodMetrics(bookings.filter((b) => new Date(b.createdAt).getTime() >= weekCutoff)),
+      monthly: computePeriodMetrics(bookings.filter((b) => new Date(b.createdAt).getTime() >= monthCutoff)),
+    };
+
+    // 14-day daily trend from real bookings
+    const dailyTrend: { date: string; label: string; tokens: number; completed: number; avgWaitMinutes: number }[] = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(nowMs - i * 86400000);
+      const iso = d.toISOString().slice(0, 10);
+      const dayList = bookings.filter((b) => b.createdAt.slice(0, 10) === iso);
+      const dayCompleted = dayList.filter((b) => b.status === 'completed');
+      const avgW = dayList.length
+        ? Math.round(dayList.reduce((acc, b) => acc + (b.actualWaitMinutes ?? b.estimatedWaitMinutes), 0) / dayList.length)
+        : 0;
+      dailyTrend.push({
+        date: iso,
+        label: d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+        tokens: dayList.length,
+        completed: dayCompleted.length,
+        avgWaitMinutes: avgW,
+      });
+    }
 
     const completed = bookings.filter((b) => b.status === 'completed');
     const cancelled = bookings.filter((b) => b.status === 'cancelled');
@@ -1461,10 +1753,14 @@ export function createApiRouter(): Router {
       ? Math.round(completed.reduce((s, b) => s + (b.actualServiceMinutes ?? 10), 0) / completed.length)
       : null;
 
-    // Peak hours breakdown from actual bookings
-    const hourBuckets: Record<string, number> = {};
+    // Peak hours breakdown across operating hours from actual bookings
+    const hourBuckets: Record<number, number> = {};
+    for (let h = 8; h <= 19; h++) hourBuckets[h] = 0;
     for (const b of bookings) {
-      const hr = `${new Date(b.createdAt).getHours()}:00`;
+      const slotMatch = b.timeSlot.match(/^(\d{1,2}):\d{2}/);
+      const hr = slotMatch
+        ? Math.min(19, Math.max(8, parseInt(slotMatch[1], 10)))
+        : Math.min(19, Math.max(8, new Date(b.createdAt).getHours()));
       hourBuckets[hr] = (hourBuckets[hr] ?? 0) + 1;
     }
 
@@ -1480,15 +1776,42 @@ export function createApiRouter(): Router {
       };
     });
 
+    const serviceDemand = services.map((srv) => {
+      const srvBookings = bookings.filter((b) => b.serviceId === srv.id);
+      const srvComp = srvBookings.filter((b) => b.status === 'completed');
+      return {
+        serviceId: srv.id,
+        serviceName: srv.name,
+        prefix: srv.prefix,
+        totalTokens: srvBookings.length,
+        completed: srvComp.length,
+        avgWaitMinutes: srvBookings.length
+          ? Math.round(srvBookings.reduce((acc, b) => acc + (b.actualWaitMinutes ?? b.estimatedWaitMinutes), 0) / srvBookings.length)
+          : 0,
+        avgServiceMinutes: srvComp.length
+          ? Math.round(srvComp.reduce((acc, b) => acc + (b.actualServiceMinutes ?? srv.avgDurationMinutes), 0) / srvComp.length)
+          : srv.avgDurationMinutes,
+      };
+    });
+
     const counterPerf = counters.map((ctr) => {
       const ctrBookings = bookings.filter((b) => b.counterId === ctr.id);
+      const ctrComp = ctrBookings.filter((b) => b.status === 'completed');
       return {
         counterId: ctr.id,
         counterName: ctr.name,
         status: ctr.status,
-        served: ctrBookings.filter((b) => b.status === 'completed').length,
+        served: ctrComp.length,
+        waitingAssigned: ctrBookings.filter((b) => b.status === 'waiting' || b.status === 'checked_in').length,
+        avgServiceMinutes: ctrComp.length
+          ? Math.round(ctrComp.reduce((acc, b) => acc + (b.actualServiceMinutes ?? 10), 0) / ctrComp.length)
+          : null,
       };
     });
+
+    const heatmaps = branches
+      .map((br) => store.computeBranchHeatmap(br.id))
+      .filter((h): h is NonNullable<typeof h> => Boolean(h));
 
     res.json({
       organisation: org,
@@ -1498,7 +1821,9 @@ export function createApiRouter(): Router {
       counters,
       staff,
       bookings: bookings.slice(-100).reverse(),
-      feedback,
+      feedback: anonymizedFeedback,
+      feedbackSummary,
+      heatmaps,
       analytics: {
         totalTokens: bookings.length,
         completedCount: completed.length,
@@ -1507,11 +1832,28 @@ export function createApiRouter(): Router {
         activeCount: bookings.filter((b) => ['waiting', 'checked_in', 'serving'].includes(b.status)).length,
         avgWaitMinutes: avgWait,
         avgServiceMinutes: avgService,
-        peakHours: Object.entries(hourBuckets).map(([hour, count]) => ({ hour, count })),
+        periodStats,
+        dailyTrend,
+        serviceDemand,
+        peakHours: Object.entries(hourBuckets).map(([hour, count]) => ({
+          hour: `${String(hour).padStart(2, '0')}:00`,
+          count,
+        })),
         branchPerformance: branchPerf,
         counterPerformance: counterPerf,
       },
     });
+  });
+
+  router.get('/org/heatmap', orgGuard, (req: AuthRequest, res) => {
+    const requestedOrgId = typeof req.query.organisationId === 'string' ? req.query.organisationId : undefined;
+    const org = resolveOrgForUser(req.user!, requestedOrgId);
+    if (!org) return res.status(404).json({ error: 'Organisation not found.' });
+    const branches = store.getState().branches.filter((b) => b.organisationId === org.id);
+    const heatmaps = branches
+      .map((br) => store.computeBranchHeatmap(br.id))
+      .filter((h): h is NonNullable<typeof h> => Boolean(h));
+    res.json({ organisationId: org.id, heatmaps });
   });
 
   router.post('/org/branches', orgGuard, async (req: AuthRequest, res) => {
@@ -2106,16 +2448,41 @@ export function createApiRouter(): Router {
       ? store
           .getState()
           .bookings.filter((b) => b.userId === req.user!.id && ['waiting', 'checked_in', 'serving'].includes(b.status))
-          .map((b) => `${b.tokenNumber} at ${b.organisationName} (${b.branchName}, status: ${b.status}, pos #${b.queuePosition})`)
+          .map(
+            (b) =>
+              `${b.tokenNumber} (${b.serviceName} at ${b.organisationName} — ${b.branchName}, counter: ${b.counterName}, status: ${b.status}, position #${b.queuePosition}, ${b.customersAhead ?? Math.max(0, b.queuePosition - 1)} ahead, est. wait ${b.estimatedWaitMinutes} min)`
+          )
       : [];
 
-    const availableOrganisationsSummary = store
-      .getState()
-      .organisations.filter((o) => o.status === 'approved')
-      .map((o) => {
-        const cities = [...new Set(store.getState().branches.filter((b) => b.organisationId === o.id).map((b) => b.city))];
-        return `${o.name} (${o.category}) in ${cities.join(', ')}`;
-      });
+    const approvedOrgs = store.getState().organisations.filter((o) => o.status === 'approved');
+    const availableOrganisationsSummary = approvedOrgs.map((o) => {
+      const cities = [...new Set(store.getState().branches.filter((b) => b.organisationId === o.id).map((b) => b.city))];
+      return `${o.name} (${o.category}) in ${cities.join(', ')}`;
+    });
+
+    const organisationsDetail: AssistantOrganisationDetail[] = [];
+    for (const org of approvedOrgs) {
+      const orgBranches = store.getState().branches.filter((b) => b.organisationId === org.id && b.active);
+      for (const br of orgBranches) {
+        const brServices = store.getState().services.filter((s) => s.branchId === br.id && s.active);
+        const crowd = store.computeBranchCrowdPrediction(br.id);
+        const heatmap = store.computeBranchHeatmap(br.id);
+        organisationsDetail.push({
+          organisationName: org.name,
+          category: org.category,
+          branchName: br.name,
+          city: br.city,
+          waitingCount: crowd.waitingCount,
+          estimatedWaitMinutes: crowd.estimatedWaitMinutes,
+          quietSlots: heatmap?.recommendedQuietHours ?? [],
+          services: brServices.map((s) => ({
+            name: s.name,
+            avgDurationMinutes: s.avgDurationMinutes,
+            requiredDocuments: s.documents.filter((d) => d.required).map((d) => d.name),
+          })),
+        });
+      }
+    }
 
     try {
       const result = await askQueueLessAssistant({
@@ -2127,6 +2494,7 @@ export function createApiRouter(): Router {
         userName: req.user?.fullName,
         activeTokensSummary,
         availableOrganisationsSummary,
+        organisationsDetail,
       });
 
       res.json(result);

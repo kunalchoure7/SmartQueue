@@ -15,12 +15,14 @@ import {
   Ticket,
   Users,
 } from 'lucide-react';
+import { LiveHeatmapPanel } from '../../components/LiveHeatmapPanel.tsx';
 import { RegionSelector, type RegionSelection } from '../../components/RegionSelector.tsx';
 import { useApp } from '../../context/AppContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import { syncBookingToFirestore } from '../../lib/firebase.ts';
 import { getLanguageDef } from '../../shared/i18n.ts';
 import type {
+  BranchHeatmapData,
   BranchItem,
   CounterItem,
   CrowdPredictionResult,
@@ -94,6 +96,18 @@ export const BookTokenPage: React.FC = () => {
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceParsing, setVoiceParsing] = useState(false);
   const [voiceFeedback, setVoiceFeedback] = useState('');
+  const [branchHeatmap, setBranchHeatmap] = useState<BranchHeatmapData | null>(null);
+  const [showHeatmap, setShowHeatmap] = useState(false);
+
+  useEffect(() => {
+    if (!selectedBranchId) {
+      setBranchHeatmap(null);
+      return;
+    }
+    void apiFetch<{ heatmap: BranchHeatmapData }>(`/api/branches/${encodeURIComponent(selectedBranchId)}/heatmap`)
+      .then((res) => setBranchHeatmap(res.heatmap))
+      .catch(() => setBranchHeatmap(null));
+  }, [selectedBranchId]);
 
   useEffect(() => {
     void apiFetch<{ members: FamilyMember[] }>('/api/family')
@@ -600,21 +614,67 @@ export const BookTokenPage: React.FC = () => {
             )}
 
             {selectedBranch && (
-              <div className="rounded-xl bg-[#0B1225]/90 border border-blue-400/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div>
-                  <p className="font-semibold text-white">
-                    {selectedBranch.address} · {selectedBranch.city}, {selectedBranch.state}
-                  </p>
-                  <p className="text-slate-300 mt-0.5">{selectedBranch.crowd.explanation}</p>
+              <div className="space-y-3">
+                <div className="rounded-xl bg-[#0B1225]/90 border border-blue-400/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div>
+                    <p className="font-semibold text-white">
+                      {selectedBranch.address} · {selectedBranch.city}, {selectedBranch.state}
+                    </p>
+                    <p className="text-slate-300 mt-0.5">{selectedBranch.crowd.explanation}</p>
+                  </div>
+                  <div className="shrink-0 font-mono tabular-nums text-right">
+                    <p className="font-bold text-cyan-300">{selectedBranch.crowd.label}</p>
+                    <p className="text-slate-400">
+                      {selectedBranch.crowd.estimatedWaitMinutes !== null
+                        ? `~${selectedBranch.crowd.estimatedWaitMinutes} min est.`
+                        : 'Wait estimate pending data'}
+                    </p>
+                    {branchHeatmap && (
+                      <button
+                        type="button"
+                        onClick={() => setShowHeatmap((v) => !v)}
+                        className="ql-btn-tertiary mt-1 px-2 py-0.5 rounded-md text-[11px] font-semibold"
+                      >
+                        {showHeatmap ? 'Hide Live Heatmap' : 'View Live Queue Heatmap'}
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="shrink-0 font-mono tabular-nums text-right">
-                  <p className="font-bold text-cyan-300">{selectedBranch.crowd.label}</p>
-                  <p className="text-slate-400">
-                    {selectedBranch.crowd.estimatedWaitMinutes !== null
-                      ? `~${selectedBranch.crowd.estimatedWaitMinutes} min est.`
-                      : 'Wait estimate pending data'}
-                  </p>
-                </div>
+
+                {branchHeatmap && branchHeatmap.recommendedQuietHours.length > 0 && (
+                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-emerald-200">
+                      <strong className="text-white">Quieter hours from live data:</strong>{' '}
+                      {branchHeatmap.recommendedQuietHours.join(' · ')}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {branchHeatmap.recommendedQuietHours.map((slot) => (
+                        <button
+                          key={slot}
+                          type="button"
+                          onClick={() => {
+                            const match = TIME_SLOTS.find((s) => s.startsWith(slot.slice(0, 2)));
+                            if (match) setTimeSlot(match);
+                          }}
+                          className="ql-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold"
+                        >
+                          Pick {slot}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showHeatmap && branchHeatmap && (
+                  <LiveHeatmapPanel
+                    heatmap={branchHeatmap}
+                    compact
+                    onSelectQuietHour={(slot) => {
+                      const match = TIME_SLOTS.find((s) => s.startsWith(slot.slice(0, 2)));
+                      if (match) setTimeSlot(match);
+                    }}
+                  />
+                )}
               </div>
             )}
 

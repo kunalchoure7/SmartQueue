@@ -6,21 +6,35 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
+  Flame,
   LayoutDashboard,
   Loader2,
+  Megaphone,
   Monitor,
   PauseCircle,
   PlayCircle,
   QrCode,
   RefreshCw,
+  RotateCcw,
+  Sparkles,
   UserPlus,
   XCircle,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { DashboardShell, type SidebarLink } from '../components/DashboardShell.tsx';
+import { LiveHeatmapPanel } from '../components/LiveHeatmapPanel.tsx';
+import { SkeletonDashboard } from '../components/UiPolish.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { apiFetch, connectQueueSocket } from '../lib/api.ts';
-import type { BranchItem, CounterItem, OrganisationItem, QueueBooking, ServiceItem } from '../shared/types.ts';
+import type {
+  BranchHeatmapData,
+  BranchItem,
+  CounterAllocationSuggestion,
+  CounterItem,
+  OrganisationItem,
+  QueueBooking,
+  ServiceItem,
+} from '../shared/types.ts';
 
 const STAFF_LINKS: SidebarLink[] = [
   { label: 'Counter Overview', to: '/staff/dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -37,10 +51,12 @@ interface StaffWorkspace {
   servingTokens: QueueBooking[];
   history: QueueBooking[];
   services: ServiceItem[];
+  heatmap?: BranchHeatmapData | null;
+  counterSuggestions?: CounterAllocationSuggestion[];
 }
 
 export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }> = ({ section }) => {
-  const { user } = useApp();
+  const { user, pushToast } = useApp();
   const [selectedBranchId, setSelectedBranchId] = useState('');
   const [workspace, setWorkspace] = useState<StaffWorkspace | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,6 +68,11 @@ export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }
   const [walkInName, setWalkInName] = useState('');
   const [walkInServiceId, setWalkInServiceId] = useState('');
   const [walkInSenior, setWalkInSenior] = useState(false);
+
+  // Delay broadcast & live heatmap toggle
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  const [delayMinutes, setDelayMinutes] = useState(15);
+  const [delayMessage, setDelayMessage] = useState('');
 
   // QR check-in state
   const [qrInput, setQrInput] = useState('');
@@ -200,6 +221,68 @@ export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }
     }
   };
 
+  const handleReassignCounter = async (bookingId: string, counterId: string) => {
+    if (!workspace?.branch || !counterId) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/staff/queue/${encodeURIComponent(bookingId)}/reassign-counter`, {
+        method: 'POST',
+        body: { counterId, reason: 'Staff smart allocation override' },
+      });
+      setNotice(res.message);
+      pushToast({ variant: 'success', title: 'Counter Updated', message: res.message });
+      await loadWorkspace(workspace.branch.id);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to reassign counter.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRequeueMissed = async (bookingId: string) => {
+    if (!workspace?.branch) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await apiFetch<{ message: string }>(`/api/staff/queue/${encodeURIComponent(bookingId)}/requeue-missed`, {
+        method: 'POST',
+      });
+      setNotice(res.message);
+      pushToast({ variant: 'success', title: 'Missed Appointment Recalled', message: res.message });
+      await loadWorkspace(workspace.branch.id);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to recall missed token.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBroadcastDelay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspace?.branch) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await apiFetch<{ notifiedCount: number; announcement: string }>(
+        `/api/staff/branch/${encodeURIComponent(workspace.branch.id)}/delay`,
+        {
+          method: 'POST',
+          body: { delayMinutes, message: delayMessage.trim() || undefined },
+        }
+      );
+      const summary = `Delay advisory sent to ${res.notifiedCount} waiting customer(s) and updated on the Live Board.`;
+      setNotice(summary);
+      pushToast({ variant: 'info', title: 'Delay Notice Broadcasted', message: summary });
+      setDelayMessage('');
+      await loadWorkspace(workspace.branch.id);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to broadcast delay notice.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <DashboardShell
       portalTitle="Staff Operator Portal"
@@ -271,7 +354,7 @@ export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }
         )}
 
         {loading ? (
-          <p className="text-sm text-slate-300">Loading branch counters and queue...</p>
+          <SkeletonDashboard cards={3} />
         ) : !workspace?.branch ? (
           <div className="ql-glass rounded-2xl p-8 text-center text-sm text-slate-300">
             No branch is currently assigned to your staff account. Ask your Organisation Owner or Platform Admin to
@@ -480,11 +563,25 @@ export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }
 
                 {/* Ordered Waiting Queue */}
                 <div className="ql-glass rounded-2xl p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-sm font-display font-bold text-white">
-                      Fair-Interleaved Waiting Queue ({workspace.waitingQueue.length})
-                    </h2>
-                    <span className="text-xs text-cyan-300/90">Senior priority fairness enabled</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                      <h2 className="text-sm font-display font-bold text-white">
+                        Unified Fair Queue — Online &amp; Walk-in ({workspace.waitingQueue.length})
+                      </h2>
+                      <p className="text-[11px] text-cyan-300/90 mt-0.5">
+                        Fair senior priority &amp; online/walk-in interleaving active · Override counter inline anytime
+                      </p>
+                    </div>
+                    {workspace.heatmap && (
+                      <button
+                        type="button"
+                        onClick={() => setShowHeatmap((v) => !v)}
+                        className="ql-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                      >
+                        <Flame className="w-3.5 h-3.5 text-amber-300" />
+                        {showHeatmap ? 'Hide Heatmap' : 'Live Heatmap'}
+                      </button>
+                    )}
                   </div>
 
                   {workspace.waitingQueue.length === 0 ? (
@@ -496,11 +593,14 @@ export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }
                           key={tok.id}
                           className="rounded-xl border border-sky-400/18 bg-[#0B1225]/75 p-3.5 flex flex-wrap items-center justify-between gap-3"
                         >
-                          <div>
+                          <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-xs font-mono text-slate-400 tabular-nums">#{idx + 1}</span>
                               <span className="text-sm font-mono font-bold text-white">{tok.tokenNumber}</span>
                               <span className="text-xs text-slate-300">· {tok.status.replace('_', ' ')}</span>
+                              <span className="text-xs font-mono text-cyan-300 tabular-nums">
+                                · ~{tok.estimatedWaitMinutes}m
+                              </span>
                               {tok.isSeniorPriority && (
                                 <span className="text-xs font-semibold text-amber-300">
                                   · Senior {tok.seniorVerifiedByStaff ? '(Verified)' : '(Unverified)'}
@@ -508,11 +608,27 @@ export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }
                               )}
                             </div>
                             <p className="text-xs text-slate-300 mt-0.5">
-                              {tok.beneficiaryName} · {tok.serviceName} · {tok.counterName} · Source: {tok.source}
+                              {tok.beneficiaryName} · {tok.serviceName} · Source:{' '}
+                              <strong className="text-white capitalize">{tok.source.replace('_', ' ')}</strong>
                             </p>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5">
+                            {workspace.counters.length > 0 && (
+                              <select
+                                aria-label={`Assign counter for ${tok.tokenNumber}`}
+                                disabled={busy}
+                                value={tok.counterId || ''}
+                                onChange={(e) => void handleReassignCounter(tok.id, e.target.value)}
+                                className="ql-input px-2.5 py-1.5 rounded-lg text-xs max-w-[175px]"
+                              >
+                                {workspace.counters.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.name} ({c.status})
+                                  </option>
+                                ))}
+                              </select>
+                            )}
                             {tok.isSeniorPriority && !tok.seniorVerifiedByStaff && (
                               <button
                                 type="button"
@@ -546,6 +662,9 @@ export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }
                     </div>
                   )}
                 </div>
+
+                {/* Live Branch Heatmap (Toggleable) */}
+                {showHeatmap && workspace.heatmap && <LiveHeatmapPanel heatmap={workspace.heatmap} compact />}
               </div>
 
               {/* Walk-in Issue Panel & Recent History */}
@@ -598,24 +717,103 @@ export const StaffPortalPage: React.FC<{ section: 'dashboard' | 'queue' | 'qr' }
                   </button>
                 </form>
 
+                {/* Smart Counter Allocation Advisor */}
+                {workspace.counterSuggestions && workspace.counterSuggestions.length > 0 && (
+                  <div className="ql-glass rounded-2xl p-5 space-y-3 border border-cyan-400/25">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#00D9FF]" />
+                      <h2 className="text-sm font-display font-bold text-white">Smart Counter Allocation Advisor</h2>
+                    </div>
+                    <p className="text-[11px] text-slate-300">
+                      Best counter ranked by availability, service capability, live load, and historical speed.
+                    </p>
+                    <div className="space-y-2.5">
+                      {workspace.counterSuggestions.map((sug) => (
+                        <div
+                          key={sug.serviceId}
+                          className="rounded-xl bg-[#070B18]/80 border border-white/10 p-3 text-xs space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-white">{sug.serviceName}</span>
+                            <span className="font-mono text-cyan-300 font-semibold">{sug.recommendedCounterName}</span>
+                          </div>
+                          <p className="text-[11px] text-slate-400 leading-relaxed">{sug.reason}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Broadcast Queue Delay Advisory */}
+                <form onSubmit={handleBroadcastDelay} className="ql-glass rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Megaphone className="w-4 h-4 text-amber-300" />
+                    <h2 className="text-sm font-display font-bold text-white">Notify Queue Delay</h2>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="col-span-1">
+                      <label className="block text-[11px] text-slate-300 mb-1">Delay (min)</label>
+                      <input
+                        type="number"
+                        min={5}
+                        max={180}
+                        value={delayMinutes}
+                        onChange={(e) => setDelayMinutes(Number(e.target.value) || 15)}
+                        className="ql-input w-full px-2.5 py-2 text-xs font-mono rounded-lg"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="block text-[11px] text-slate-300 mb-1">Advisory Note (optional)</label>
+                      <input
+                        type="text"
+                        value={delayMessage}
+                        onChange={(e) => setDelayMessage(e.target.value)}
+                        placeholder="e.g., Counter maintenance in progress"
+                        className="ql-input w-full px-2.5 py-2 text-xs rounded-lg"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="ql-btn-secondary w-full py-2 rounded-lg text-xs font-semibold"
+                  >
+                    Broadcast Delay to Waiting Customers
+                  </button>
+                </form>
+
                 <div className="ql-pearl-glass rounded-2xl p-5">
                   <h2 className="text-sm font-display font-bold text-[#0B1225] mb-3">
-                    Recent Completed / Closed ({workspace.history.length})
+                    Recent Completed / Missed ({workspace.history.length})
                   </h2>
                   {workspace.history.length === 0 ? (
-                    <p className="text-xs text-slate-600">No completed tokens recorded yet.</p>
+                    <p className="text-xs text-slate-600">No completed or missed tokens recorded yet.</p>
                   ) : (
                     <div className="space-y-2 text-xs">
-                      {workspace.history.slice(0, 8).map((h) => (
+                      {workspace.history.slice(0, 10).map((h) => (
                         <div
                           key={h.id}
-                          className="flex items-center justify-between py-2 border-b border-[#0B1225]/10 last:border-0"
+                          className="flex items-center justify-between gap-2 py-2 border-b border-[#0B1225]/10 last:border-0"
                         >
-                          <div>
+                          <div className="min-w-0">
                             <span className="font-mono font-bold text-[#1D4ED8]">{h.tokenNumber}</span>
-                            <span className="text-slate-700 ml-2">{h.serviceName}</span>
+                            <span className="text-slate-700 ml-2 truncate">{h.serviceName}</span>
                           </div>
-                          <span className="capitalize font-semibold text-[#0B1225]">{h.status}</span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="capitalize font-semibold text-[#0B1225]">{h.status}</span>
+                            {h.status === 'missed' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleRequeueMissed(h.id)}
+                                className="ql-btn-secondary-pearl inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold"
+                                title="Recall missed visitor back into the active queue"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                Recall
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>

@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -16,23 +18,31 @@ import {
   CheckCircle2,
   ClipboardList,
   Download,
+  Flame,
   Layers,
   LayoutDashboard,
   Loader2,
   MessageSquare,
   Monitor,
   Plus,
+  RefreshCw,
   Settings,
+  ShieldCheck,
+  Star,
   Users,
   Wrench,
 } from 'lucide-react';
 import { DashboardShell, type SidebarLink } from '../components/DashboardShell.tsx';
+import { LiveHeatmapPanel } from '../components/LiveHeatmapPanel.tsx';
 import { RegionSelector, type RegionSelection } from '../components/RegionSelector.tsx';
+import { EmptyState, OnboardingBanner, SkeletonDashboard } from '../components/UiPolish.tsx';
 import { apiFetch, getAuthToken } from '../lib/api.ts';
 import type {
+  AnonymizedFeedbackRecord,
+  BranchHeatmapData,
   BranchItem,
   CounterItem,
-  FeedbackRecord,
+  FeedbackAnalyticsSummary,
   OrganisationItem,
   QueueBooking,
   ServiceItem,
@@ -41,6 +51,7 @@ import type {
 
 const ORG_LINKS: SidebarLink[] = [
   { label: 'Overview', to: '/organisation/dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+  { label: 'Live Heatmap', to: '/organisation/heatmap', icon: <Flame className="w-4 h-4" /> },
   { label: 'Branches', to: '/organisation/branches', icon: <Building2 className="w-4 h-4" /> },
   { label: 'Services & Docs', to: '/organisation/services', icon: <Wrench className="w-4 h-4" /> },
   { label: 'Counters', to: '/organisation/counters', icon: <Layers className="w-4 h-4" /> },
@@ -51,6 +62,17 @@ const ORG_LINKS: SidebarLink[] = [
   { label: 'Queue Rules', to: '/organisation/settings', icon: <Settings className="w-4 h-4" /> },
 ];
 
+interface PeriodMetrics {
+  totalTokens: number;
+  completed: number;
+  cancelled: number;
+  missed: number;
+  onlineCount: number;
+  walkInCount: number;
+  avgWaitMinutes: number | null;
+  avgServiceMinutes: number | null;
+}
+
 interface OrgOverviewData {
   organisation: OrganisationItem;
   allOrganisations: OrganisationItem[];
@@ -59,7 +81,9 @@ interface OrgOverviewData {
   counters: CounterItem[];
   staff: UserAccount[];
   bookings: QueueBooking[];
-  feedback: FeedbackRecord[];
+  feedback: AnonymizedFeedbackRecord[];
+  feedbackSummary?: FeedbackAnalyticsSummary;
+  heatmaps?: BranchHeatmapData[];
   analytics: {
     totalTokens: number;
     completedCount: number;
@@ -68,14 +92,37 @@ interface OrgOverviewData {
     activeCount: number;
     avgWaitMinutes: number | null;
     avgServiceMinutes: number | null;
+    periodStats?: {
+      daily: PeriodMetrics;
+      weekly: PeriodMetrics;
+      monthly: PeriodMetrics;
+    };
+    dailyTrend?: { date: string; label: string; tokens: number; completed: number; avgWaitMinutes: number }[];
+    serviceDemand?: {
+      serviceId: string;
+      serviceName: string;
+      prefix: string;
+      totalTokens: number;
+      completed: number;
+      avgWaitMinutes: number;
+      avgServiceMinutes: number;
+    }[];
     peakHours: { hour: string; count: number }[];
     branchPerformance: { branchId: string; branchName: string; city: string; totalTokens: number; completed: number; waiting: number }[];
-    counterPerformance: { counterId: string; counterName: string; status: string; served: number }[];
+    counterPerformance: {
+      counterId: string;
+      counterName: string;
+      status: string;
+      served: number;
+      waitingAssigned?: number;
+      avgServiceMinutes?: number | null;
+    }[];
   };
 }
 
 export type OrgSection =
   | 'dashboard'
+  | 'heatmap'
   | 'branches'
   | 'services'
   | 'counters'
@@ -97,9 +144,12 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
   const [selectedOrgId, setSelectedOrgId] = useState('');
   const [data, setData] = useState<OrgOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const [selectedHeatmapBranchId, setSelectedHeatmapBranchId] = useState('all');
 
   // Branch form
   const [branchName, setBranchName] = useState('');
@@ -140,6 +190,7 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
     maxRecallAttempts: 2,
     tokenExpiryMinutes: 120,
     allowWalkIns: true,
+    walkInInterleaveRatio: 2,
   });
 
   const load = useCallback(async (orgId?: string) => {
@@ -147,7 +198,10 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
       const qs = orgId ? `?organisationId=${encodeURIComponent(orgId)}` : '';
       const res = await apiFetch<OrgOverviewData>(`/api/org/overview${qs}`);
       setData(res);
-      setRules(res.organisation.queueRules);
+      setRules({
+        ...res.organisation.queueRules,
+        walkInInterleaveRatio: res.organisation.queueRules.walkInInterleaveRatio ?? 2,
+      });
       if (res.branches[0]) {
         setSrvBranchId((p) => p || res.branches[0].id);
         setCtrBranchId((p) => p || res.branches[0].id);
@@ -158,6 +212,7 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
       setError(err instanceof Error ? err.message : 'Unable to load organisation dashboard.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -381,87 +436,336 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
         )}
 
         {loading || !data ? (
-          <p className="text-sm text-slate-300">Loading organisation workspace...</p>
+          <SkeletonDashboard cards={4} />
         ) : section === 'dashboard' ? (
+          (() => {
+            const activePeriod = data.analytics.periodStats?.[period] ?? {
+              totalTokens: data.analytics.totalTokens,
+              completed: data.analytics.completedCount,
+              cancelled: data.analytics.cancelledCount,
+              missed: data.analytics.missedCount,
+              onlineCount: data.analytics.totalTokens,
+              walkInCount: 0,
+              avgWaitMinutes: data.analytics.avgWaitMinutes,
+              avgServiceMinutes: data.analytics.avgServiceMinutes,
+            };
+            const summary = data.feedbackSummary;
+            const firstHeatmap = data.heatmaps?.[0];
+
+            return (
+              <div className="space-y-6">
+                <OnboardingBanner
+                  storageKey="smartqueue_onboard_org_v1"
+                  title="Organisation Command Centre"
+                  subtitle="Monitor live branch traffic, counter throughput, wait-time predictions, and anonymized citizen satisfaction in one view."
+                  steps={[
+                    {
+                      label: 'Branches & Services',
+                      detail: 'Add branches, services, daily limits, and required citizen documents.',
+                      to: '/organisation/services',
+                    },
+                    {
+                      label: 'Counters & Staff',
+                      detail: 'Assign counters and staff operators for smart auto-allocation.',
+                      to: '/organisation/counters',
+                    },
+                    {
+                      label: 'Live Heatmap & Reports',
+                      detail: 'Inspect peak hours, counter efficiency, and export verified CSV/JSON reports.',
+                      to: '/organisation/heatmap',
+                    },
+                  ]}
+                />
+
+                {/* Period Selector Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 ql-glass rounded-2xl px-5 py-3.5">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                      Performance Window
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      Live operational statistics computed strictly from recorded queue events
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="inline-flex rounded-xl bg-[#070B18]/80 border border-sky-400/20 p-1">
+                      {(['daily', 'weekly', 'monthly'] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setPeriod(p)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
+                            period === p
+                              ? 'bg-[#246BFD] text-white shadow-[0_0_16px_rgba(36,107,253,0.45)]'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          {p === 'daily' ? 'Today' : p === 'weekly' ? '7 Days' : '30 Days'}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={refreshing}
+                      onClick={() => {
+                        setRefreshing(true);
+                        void load(data.organisation.id);
+                      }}
+                      className="ql-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${refreshing ? 'animate-spin' : ''}`} />
+                      Refresh
+                    </button>
+                  </div>
+                </div>
+
+                {/* KPI Grid */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="ql-glass rounded-2xl p-5">
+                    <p className="text-xs text-slate-400">
+                      Tokens ({period === 'daily' ? 'Today' : period === 'weekly' ? '7d' : '30d'})
+                    </p>
+                    <p className="mt-1.5 text-2xl font-display font-bold font-mono tabular-nums text-white">
+                      {activePeriod.totalTokens}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-400 font-mono">
+                      Online: {activePeriod.onlineCount} · Walk-in: {activePeriod.walkInCount}
+                    </p>
+                  </div>
+                  <div className="ql-pearl-glass rounded-2xl p-5">
+                    <p className="text-xs font-semibold text-slate-600">Active Waiting / Serving</p>
+                    <p className="mt-1.5 text-2xl font-display font-bold font-mono tabular-nums text-[#246BFD]">
+                      {data.analytics.activeCount}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-600 font-medium">
+                      Completed ({period}): {activePeriod.completed}
+                    </p>
+                  </div>
+                  <div className="ql-glass rounded-2xl p-5">
+                    <p className="text-xs text-slate-400">Avg Wait / Service</p>
+                    <p className="mt-1.5 text-xl font-display font-bold font-mono tabular-nums text-cyan-300">
+                      {activePeriod.avgWaitMinutes !== null
+                        ? `${activePeriod.avgWaitMinutes}m / ${activePeriod.avgServiceMinutes ?? '—'}m`
+                        : 'Awaiting data'}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-400 font-mono">
+                      Cancelled: {activePeriod.cancelled} · Missed: {activePeriod.missed}
+                    </p>
+                  </div>
+                  <div className="ql-glass rounded-2xl p-5">
+                    <p className="text-xs text-slate-400">Citizen Satisfaction</p>
+                    <div className="mt-1.5 flex items-baseline gap-2">
+                      <span className="text-2xl font-display font-bold font-mono tabular-nums text-amber-300">
+                        {summary?.averageRating !== null && summary?.averageRating !== undefined
+                          ? `${summary.averageRating}/5`
+                          : '—'}
+                      </span>
+                      <Star className="w-4 h-4 text-amber-300 fill-amber-300" />
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      {summary?.totalResponses ?? 0} anonymized rating(s)
+                    </p>
+                  </div>
+                </div>
+
+                {/* 14-Day Trend & Peak Hours Charts */}
+                <div className="grid lg:grid-cols-2 gap-6">
+                  <div className="ql-glass rounded-2xl p-5">
+                    <div className="flex items-center justify-between mb-3">
+                      <h2 className="text-sm font-display font-bold text-white">14-Day Queue Volume Trend</h2>
+                      <Link to="/organisation/reports" className="text-xs font-semibold text-cyan-300 hover:underline">
+                        Full Reports →
+                      </Link>
+                    </div>
+                    {!data.analytics.dailyTrend || data.analytics.dailyTrend.every((d) => d.tokens === 0) ? (
+                      <p className="text-xs text-slate-400 py-12 text-center">
+                        Token trends appear automatically as bookings are created.
+                      </p>
+                    ) : (
+                      <div className="h-56">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={data.analytics.dailyTrend}>
+                            <defs>
+                              <linearGradient id="sqTokensGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#00D9FF" stopOpacity={0.45} />
+                                <stop offset="95%" stopColor="#00D9FF" stopOpacity={0.02} />
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
+                            <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#94A3B8' }} stroke="rgba(148,163,184,0.22)" />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="rgba(148,163,184,0.22)" />
+                            <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
+                            <Area
+                              type="monotone"
+                              dataKey="tokens"
+                              name="Total Tokens"
+                              stroke="#00D9FF"
+                              strokeWidth={2}
+                              fill="url(#sqTokensGrad)"
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="completed"
+                              name="Completed"
+                              stroke="#246BFD"
+                              strokeWidth={2}
+                              fillOpacity={0}
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="ql-glass rounded-2xl p-5">
+                    <div className="flex items-center justify-between mb-3">
+                      <h2 className="text-sm font-display font-bold text-white">Service Demand Breakdown</h2>
+                      <Link to="/organisation/services" className="text-xs font-semibold text-cyan-300 hover:underline">
+                        Manage Services →
+                      </Link>
+                    </div>
+                    {!data.analytics.serviceDemand || data.analytics.serviceDemand.length === 0 ? (
+                      <p className="text-xs text-slate-400 py-12 text-center">No services configured yet.</p>
+                    ) : (
+                      <div className="h-56">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={data.analytics.serviceDemand}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
+                            <XAxis dataKey="prefix" tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="rgba(148,163,184,0.22)" />
+                            <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="rgba(148,163,184,0.22)" />
+                            <Tooltip contentStyle={DARK_TOOLTIP_STYLE} cursor={{ fill: 'rgba(36, 107, 253, 0.12)' }} />
+                            <Bar dataKey="totalTokens" name="Total Requests" fill="#246BFD" radius={[6, 6, 0, 0]} />
+                            <Bar dataKey="completed" name="Completed" fill="#00D9FF" radius={[6, 6, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Heatmap Compact Snapshot */}
+                {firstHeatmap && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-display font-bold text-white">Live Branch Traffic Snapshot</h2>
+                      <Link to="/organisation/heatmap" className="text-xs font-semibold text-cyan-300 hover:underline">
+                        View All Branch Heatmaps →
+                      </Link>
+                    </div>
+                    <LiveHeatmapPanel heatmap={firstHeatmap} compact />
+                  </div>
+                )}
+
+                {/* Branch Performance & Quick Launch Displays */}
+                <div className="grid lg:grid-cols-2 gap-6">
+                  <div className="ql-glass rounded-2xl p-5">
+                    <h2 className="text-sm font-display font-bold text-white mb-3">
+                      Branch Performance ({data.branches.length})
+                    </h2>
+                    <div className="space-y-2 text-xs">
+                      {data.analytics.branchPerformance.map((bp) => (
+                        <div
+                          key={bp.branchId}
+                          className="flex items-center justify-between py-2.5 border-b border-sky-400/12 last:border-0"
+                        >
+                          <div>
+                            <p className="font-semibold text-white">{bp.branchName}</p>
+                            <p className="text-slate-400">{bp.city}</p>
+                          </div>
+                          <div className="font-mono tabular-nums text-right text-slate-200">
+                            <span className="text-cyan-300 font-bold">{bp.waiting} active</span> ·{' '}
+                            <span className="text-emerald-300">{bp.completed} done</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="ql-pearl-glass rounded-2xl p-5">
+                    <h2 className="text-sm font-display font-bold text-[#0B1225] mb-3">Quick Launch Displays</h2>
+                    <div className="space-y-2.5">
+                      {data.branches.map((br) => (
+                        <div
+                          key={br.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0B1225]/12 bg-white/60 p-3 text-xs"
+                        >
+                          <span className="font-semibold text-[#0B1225]">{br.name}</span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link to={`/live-board/${br.id}`} className="ql-btn-secondary-pearl px-2.5 py-1 rounded-md text-xs font-semibold">
+                              Live Board
+                            </Link>
+                            <Link to={`/kiosk/${br.id}`} className="ql-btn-tertiary-pearl px-2 py-1 rounded-md text-xs font-semibold">
+                              Walk-in Kiosk
+                            </Link>
+                            <Link to="/staff/queue" className="ql-btn-tertiary-pearl px-2 py-1 rounded-md text-xs font-semibold">
+                              Staff Desk
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()
+        ) : section === 'heatmap' ? (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="ql-glass rounded-2xl p-5">
-                <p className="text-xs text-slate-400">Total Tokens Issued</p>
-                <p className="mt-1.5 text-2xl font-display font-bold font-mono tabular-nums text-white">
-                  {data.analytics.totalTokens}
+            <div className="ql-glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-display font-bold text-white">Live Queue Activity Heatmaps</h2>
+                <p className="text-xs text-slate-300">
+                  Real-time traffic intensity, peak hours, quieter booking windows, and counter workload per branch.
                 </p>
               </div>
-              <div className="ql-pearl-glass rounded-2xl p-5">
-                <p className="text-xs font-semibold text-slate-600">Active Waiting / Serving</p>
-                <p className="mt-1.5 text-2xl font-display font-bold font-mono tabular-nums text-[#246BFD]">
-                  {data.analytics.activeCount}
-                </p>
-              </div>
-              <div className="ql-glass rounded-2xl p-5">
-                <p className="text-xs text-slate-400">Completed Services</p>
-                <p className="mt-1.5 text-2xl font-display font-bold font-mono tabular-nums text-emerald-300">
-                  {data.analytics.completedCount}
-                </p>
-              </div>
-              <div className="ql-glass rounded-2xl p-5">
-                <p className="text-xs text-slate-400">Avg Wait / Service</p>
-                <p className="mt-1.5 text-lg font-display font-bold font-mono tabular-nums text-violet-200">
-                  {data.analytics.avgWaitMinutes !== null
-                    ? `${data.analytics.avgWaitMinutes}m / ${data.analytics.avgServiceMinutes ?? '—'}m`
-                    : 'No completed data yet'}
-                </p>
+              <div className="flex items-center gap-2">
+                {data.branches.length > 1 && (
+                  <select
+                    aria-label="Filter branch heatmap"
+                    value={selectedHeatmapBranchId}
+                    onChange={(e) => setSelectedHeatmapBranchId(e.target.value)}
+                    className="ql-input px-3 py-2 text-xs rounded-xl"
+                  >
+                    <option value="all">All Branches ({data.branches.length})</option>
+                    {data.branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  disabled={refreshing}
+                  onClick={() => {
+                    setRefreshing(true);
+                    void load(data.organisation.id);
+                  }}
+                  className="ql-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${refreshing ? 'animate-spin' : ''}`} />
+                  Refresh Heatmap
+                </button>
               </div>
             </div>
 
-            <div className="grid lg:grid-cols-2 gap-6">
-              <div className="ql-glass rounded-2xl p-5">
-                <h2 className="text-sm font-display font-bold text-white mb-3">
-                  Branch Performance ({data.branches.length})
-                </h2>
-                <div className="space-y-2 text-xs">
-                  {data.analytics.branchPerformance.map((bp) => (
-                    <div
-                      key={bp.branchId}
-                      className="flex items-center justify-between py-2.5 border-b border-sky-400/12 last:border-0"
-                    >
-                      <div>
-                        <p className="font-semibold text-white">{bp.branchName}</p>
-                        <p className="text-slate-400">{bp.city}</p>
-                      </div>
-                      <div className="font-mono tabular-nums text-right text-slate-200">
-                        <span className="text-cyan-300 font-bold">{bp.waiting} active</span> ·{' '}
-                        <span className="text-emerald-300">{bp.completed} done</span>
-                      </div>
-                    </div>
+            {!data.heatmaps || data.heatmaps.length === 0 ? (
+              <EmptyState
+                icon={<Flame className="w-6 h-6" />}
+                title="No active branch heatmaps yet"
+                description="Add a branch and counters to automatically track hourly queue intensity and peak hours."
+                actionLabel="Add Branch"
+                actionTo="/organisation/branches"
+              />
+            ) : (
+              <div className="space-y-6">
+                {data.heatmaps
+                  .filter((hm) => selectedHeatmapBranchId === 'all' || hm.branchId === selectedHeatmapBranchId)
+                  .map((hm) => (
+                    <LiveHeatmapPanel key={hm.branchId} heatmap={hm} />
                   ))}
-                </div>
               </div>
-
-              <div className="ql-pearl-glass rounded-2xl p-5">
-                <h2 className="text-sm font-display font-bold text-[#0B1225] mb-3">Quick Launch Displays</h2>
-                <div className="space-y-2.5">
-                  {data.branches.map((br) => (
-                    <div
-                      key={br.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0B1225]/12 bg-white/60 p-3 text-xs"
-                    >
-                      <span className="font-semibold text-[#0B1225]">{br.name}</span>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Link to={`/live-board/${br.id}`} className="ql-btn-secondary-pearl px-2.5 py-1 rounded-md text-xs font-semibold">
-                          Live Board
-                        </Link>
-                        <Link to={`/kiosk/${br.id}`} className="ql-btn-tertiary-pearl px-2 py-1 rounded-md text-xs font-semibold">
-                          Walk-in Kiosk
-                        </Link>
-                        <Link to="/staff/queue" className="ql-btn-tertiary-pearl px-2 py-1 rounded-md text-xs font-semibold">
-                          Staff Desk
-                        </Link>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         ) : section === 'branches' ? (
           <div className="space-y-6">
@@ -813,12 +1117,26 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 ql-glass rounded-2xl p-5">
               <div>
-                <h2 className="text-base font-display font-bold text-white">Analytics & Report Exports</h2>
+                <h2 className="text-base font-display font-bold text-white">Performance Analytics &amp; Report Exports</h2>
                 <p className="text-xs text-slate-300">
-                  Metrics are calculated strictly from recorded token events (zero fabricated baseline data).
+                  Daily, weekly, and monthly operational metrics computed strictly from real recorded token events.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-xl bg-[#070B18]/80 border border-sky-400/20 p-1">
+                  {(['daily', 'weekly', 'monthly'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPeriod(p)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold capitalize transition-all ${
+                        period === p ? 'bg-[#246BFD] text-white' : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {p === 'daily' ? 'Daily' : p === 'weekly' ? 'Weekly' : 'Monthly'}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   disabled={submitting}
@@ -840,10 +1158,48 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
               </div>
             </div>
 
+            {data.analytics.periodStats && (
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                {(() => {
+                  const ps = data.analytics.periodStats[period];
+                  return (
+                    <>
+                      <div className="ql-glass rounded-xl p-4">
+                        <p className="text-[11px] text-slate-400 uppercase">Issued ({period})</p>
+                        <p className="mt-1 text-xl font-mono font-bold text-white">{ps.totalTokens}</p>
+                      </div>
+                      <div className="ql-glass rounded-xl p-4">
+                        <p className="text-[11px] text-slate-400 uppercase">Completed</p>
+                        <p className="mt-1 text-xl font-mono font-bold text-emerald-300">{ps.completed}</p>
+                      </div>
+                      <div className="ql-glass rounded-xl p-4">
+                        <p className="text-[11px] text-slate-400 uppercase">Online / Walk-in</p>
+                        <p className="mt-1 text-lg font-mono font-bold text-cyan-300">
+                          {ps.onlineCount} / {ps.walkInCount}
+                        </p>
+                      </div>
+                      <div className="ql-glass rounded-xl p-4">
+                        <p className="text-[11px] text-slate-400 uppercase">Avg Wait</p>
+                        <p className="mt-1 text-xl font-mono font-bold text-amber-300">
+                          {ps.avgWaitMinutes !== null ? `${ps.avgWaitMinutes}m` : '—'}
+                        </p>
+                      </div>
+                      <div className="ql-glass rounded-xl p-4">
+                        <p className="text-[11px] text-slate-400 uppercase">Avg Service</p>
+                        <p className="mt-1 text-xl font-mono font-bold text-violet-300">
+                          {ps.avgServiceMinutes !== null ? `${ps.avgServiceMinutes}m` : '—'}
+                        </p>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+
             <div className="grid lg:grid-cols-2 gap-6">
               <div className="ql-glass rounded-2xl p-5">
-                <h3 className="text-sm font-display font-bold text-white mb-4">Peak Booking Hours</h3>
-                {data.analytics.peakHours.length === 0 ? (
+                <h3 className="text-sm font-display font-bold text-white mb-4">Peak Booking Hours (08:00 – 19:00)</h3>
+                {data.analytics.peakHours.every((h) => h.count === 0) ? (
                   <p className="text-xs text-slate-400 py-12 text-center">
                     Insufficient booking history to chart peak hours yet.
                   </p>
@@ -855,7 +1211,7 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
                         <XAxis dataKey="hour" tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="rgba(148,163,184,0.25)" />
                         <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="rgba(148,163,184,0.25)" />
                         <Tooltip contentStyle={DARK_TOOLTIP_STYLE} cursor={{ fill: 'rgba(36, 107, 253, 0.12)' }} />
-                        <Bar dataKey="count" fill="#246BFD" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="count" name="Bookings" fill="#246BFD" radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -863,7 +1219,7 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
               </div>
 
               <div className="ql-glass rounded-2xl p-5">
-                <h3 className="text-sm font-display font-bold text-white mb-4">Counter Completions</h3>
+                <h3 className="text-sm font-display font-bold text-white mb-4">Counter Throughput &amp; Backlog</h3>
                 {data.analytics.counterPerformance.length === 0 ? (
                   <p className="text-xs text-slate-400 py-12 text-center">No counters configured.</p>
                 ) : (
@@ -878,38 +1234,160 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
                         />
                         <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94A3B8' }} stroke="rgba(148,163,184,0.25)" />
                         <Tooltip contentStyle={DARK_TOOLTIP_STYLE} cursor={{ fill: 'rgba(0, 217, 255, 0.12)' }} />
-                        <Bar dataKey="served" fill="#00D9FF" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="served" name="Served" fill="#00D9FF" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="waitingAssigned" name="Waiting" fill="#F59E0B" radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 )}
               </div>
             </div>
+
+            {/* Service Demand & Counter Efficiency Table */}
+            {data.analytics.serviceDemand && data.analytics.serviceDemand.length > 0 && (
+              <div className="ql-glass rounded-2xl p-5 space-y-3">
+                <h3 className="text-sm font-display font-bold text-white">Service Demand Trends</h3>
+                <div className="overflow-x-auto rounded-xl border border-sky-400/15">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#0B1225] border-b border-sky-400/18 text-slate-400 uppercase">
+                      <tr>
+                        <th className="px-3.5 py-2.5">Service</th>
+                        <th className="px-3.5 py-2.5">Total Tokens</th>
+                        <th className="px-3.5 py-2.5">Completed</th>
+                        <th className="px-3.5 py-2.5">Avg Wait</th>
+                        <th className="px-3.5 py-2.5">Avg Service</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-sky-400/10 text-slate-200 font-mono">
+                      {data.analytics.serviceDemand.map((s) => (
+                        <tr key={s.serviceId} className="hover:bg-[#0B1225]/60">
+                          <td className="px-3.5 py-2.5 font-sans font-semibold text-white">
+                            <span className="font-mono text-cyan-300 mr-1.5">[{s.prefix}]</span>
+                            {s.serviceName}
+                          </td>
+                          <td className="px-3.5 py-2.5">{s.totalTokens}</td>
+                          <td className="px-3.5 py-2.5 text-emerald-300">{s.completed}</td>
+                          <td className="px-3.5 py-2.5 text-amber-300">{s.avgWaitMinutes}m</td>
+                          <td className="px-3.5 py-2.5 text-cyan-300">{s.avgServiceMinutes}m</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         ) : section === 'feedback' ? (
-          <div className="ql-glass rounded-2xl p-6 space-y-3">
-            <h2 className="text-base font-display font-bold text-white">
-              Verified Customer Feedback ({data.feedback.length})
-            </h2>
-            {data.feedback.length === 0 ? (
-              <p className="text-xs text-slate-400">No verified visit ratings received yet.</p>
-            ) : (
-              data.feedback.map((f) => (
-                <div key={f.id} className="rounded-xl border border-sky-400/18 bg-[#0B1225]/75 p-4 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <span className="font-bold text-white">
-                      {f.customerName} · {f.branchName} ({f.serviceName})
-                    </span>
-                    <span className="font-mono font-bold text-amber-300">{f.rating}/5 ★</span>
-                  </div>
-                  {f.comment && <p className="mt-1.5 text-slate-300">{f.comment}</p>}
+          <div className="space-y-6">
+            <div className="ql-glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-display font-bold text-white">
+                  Anonymized Citizen Satisfaction Analytics
+                </h2>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Aggregated post-service ratings to improve wait times and service quality.
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/12 border border-emerald-400/30 px-3 py-1.5 text-xs text-emerald-200 font-semibold">
+                <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                Customer identities strictly anonymized
+              </div>
+            </div>
+
+            {data.feedbackSummary && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="ql-glass rounded-2xl p-5">
+                  <p className="text-xs text-slate-400">Overall Satisfaction</p>
+                  <p className="mt-1.5 text-2xl font-mono font-bold text-amber-300">
+                    {data.feedbackSummary.averageRating !== null ? `${data.feedbackSummary.averageRating} / 5` : '—'}
+                  </p>
                 </div>
-              ))
+                <div className="ql-glass rounded-2xl p-5">
+                  <p className="text-xs text-slate-400">Wait-Time Satisfaction</p>
+                  <p className="mt-1.5 text-2xl font-mono font-bold text-cyan-300">
+                    {data.feedbackSummary.averageWaitTimeExperience !== null
+                      ? `${data.feedbackSummary.averageWaitTimeExperience} / 5`
+                      : '—'}
+                  </p>
+                </div>
+                <div className="ql-glass rounded-2xl p-5">
+                  <p className="text-xs text-slate-400">Service Quality Rating</p>
+                  <p className="mt-1.5 text-2xl font-mono font-bold text-emerald-300">
+                    {data.feedbackSummary.averageServiceExperience !== null
+                      ? `${data.feedbackSummary.averageServiceExperience} / 5`
+                      : '—'}
+                  </p>
+                </div>
+                <div className="ql-pearl-glass rounded-2xl p-5">
+                  <p className="text-xs font-semibold text-slate-600">Verified Responses</p>
+                  <p className="mt-1.5 text-2xl font-mono font-bold text-[#246BFD]">
+                    {data.feedbackSummary.totalResponses}
+                  </p>
+                </div>
+              </div>
             )}
+
+            {data.feedbackSummary && data.feedbackSummary.totalResponses > 0 && (
+              <div className="ql-glass rounded-2xl p-5 space-y-2.5">
+                <h3 className="text-sm font-display font-bold text-white">Rating Distribution</h3>
+                {data.feedbackSummary.ratingDistribution.map((row) => {
+                  const pct = Math.round((row.count / Math.max(1, data.feedbackSummary!.totalResponses)) * 100);
+                  return (
+                    <div key={row.stars} className="flex items-center gap-3 text-xs">
+                      <span className="w-12 font-mono font-semibold text-amber-300">{row.stars} ★</span>
+                      <div className="flex-1 h-2.5 rounded-full bg-white/10 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#246BFD] to-[#00D9FF]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="w-16 text-right font-mono text-slate-300">
+                        {row.count} ({pct}%)
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="ql-glass rounded-2xl p-6 space-y-3">
+              <h3 className="text-sm font-display font-bold text-white">
+                Recent Anonymized Visit Feedback ({data.feedback.length})
+              </h3>
+              {data.feedback.length === 0 ? (
+                <EmptyState
+                  icon={<MessageSquare className="w-6 h-6" />}
+                  title="No verified visit ratings yet"
+                  description="Once citizens complete their tokens and submit ratings, anonymized insights will appear here."
+                />
+              ) : (
+                data.feedback.map((f) => (
+                  <div key={f.id} className="rounded-xl border border-sky-400/18 bg-[#0B1225]/75 p-4 text-xs space-y-1.5">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="font-bold text-white">
+                        Verified Citizen · {f.branchName} ({f.serviceName})
+                      </span>
+                      <span className="font-mono font-bold text-amber-300">Overall {f.rating}/5 ★</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 font-mono">
+                      <span>Service Quality: {f.serviceExperience}/5</span>
+                      <span>Wait Experience: {f.waitTimeExperience}/5</span>
+                      <span>{new Date(f.createdAt).toLocaleDateString()}</span>
+                    </div>
+                    {f.comment && <p className="pt-1 text-slate-200 leading-relaxed">{f.comment}</p>}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSaveRules} className="max-w-2xl ql-glass rounded-2xl p-6 space-y-4">
-            <h2 className="text-base font-display font-bold text-white">Queue Fairness & No-Show Policies</h2>
+            <h2 className="text-base font-display font-bold text-white">
+              Queue Fairness, Walk-in Interleaving &amp; No-Show Policies
+            </h2>
+            <p className="text-xs text-slate-300">
+              Configure how online appointments, walk-in tokens, senior priority citizens, and missed appointments are ordered fairly in one unified queue.
+            </p>
             <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
@@ -934,6 +1412,19 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
                 />
               </div>
               <div>
+                <label className="block font-semibold text-slate-200 mb-1">
+                  Online Appointments per 1 Walk-in Token
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={rules.walkInInterleaveRatio}
+                  onChange={(e) => setRules({ ...rules, walkInInterleaveRatio: Number(e.target.value) })}
+                  className="ql-input w-full px-3 py-2 rounded-lg font-mono"
+                />
+              </div>
+              <div>
                 <label className="block font-semibold text-slate-200 mb-1">No-Show Grace Period (Minutes)</label>
                 <input
                   type="number"
@@ -941,6 +1432,17 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
                   max={60}
                   value={rules.noShowGraceMinutes}
                   onChange={(e) => setRules({ ...rules, noShowGraceMinutes: Number(e.target.value) })}
+                  className="ql-input w-full px-3 py-2 rounded-lg font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-200 mb-1">Max Missed-Token Recall Attempts</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={5}
+                  value={rules.maxRecallAttempts}
+                  onChange={(e) => setRules({ ...rules, maxRecallAttempts: Number(e.target.value) })}
                   className="ql-input w-full px-3 py-2 rounded-lg font-mono"
                 />
               </div>
@@ -952,7 +1454,7 @@ export const OrganisationPortalPage: React.FC<{ section: OrgSection }> = ({ sect
                 onChange={(e) => setRules({ ...rules, allowWalkIns: e.target.checked })}
                 className="accent-cyan-400"
               />
-              Allow Self-Service Kiosk & Desk Walk-in Tokens
+              Allow Self-Service Kiosk &amp; Desk Walk-in Tokens
             </label>
             <button
               type="submit"

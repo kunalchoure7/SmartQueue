@@ -349,6 +349,100 @@
       "updatedAt": "2026-11-28T23:55:21.538Z",
       "resetCode": "438577",
       "resetCodeExpiresAt": 1795911021633
+    },
+    {
+      "id": "usr-e674202387e4",
+      "email": "citizen-1795931187826@example.com",
+      "fullName": "Aarav Sharma",
+      "phone": "9876543210",
+      "role": "organisation_owner",
+      "emailVerified": false,
+      "isSeniorCitizen": false,
+      "language": "en",
+      "easyAccessMode": false,
+      "passwordHash": "aba9163ea02978fe24e588d893f69a8c:0b229f43c69f878980a0b6c8160e8b17d3327d65f5a93bf8ef6af8775b98e6b24ba619e3e667c99b48fd779b8e50d726ad29ceb0634b124208c0ffec74a69895",
+      "verificationCode": "557405",
+      "notificationPrefs": {
+        "inApp": true,
+        "browser": true,
+        "push": false,
+        "email": false,
+        "sms": false
+      },
+      "createdAt": "2026-11-29T05:46:27.853Z",
+      "updatedAt": "2026-11-29T05:46:28.325Z",
+      "organisationId": "org-516d57ac5f"
+    },
+    {
+      "id": "usr-f81196f9426d",
+      "email": "fallback-1795931188342@example.com",
+      "fullName": "Fallback User",
+      "phone": "",
+      "role": "customer",
+      "emailVerified": false,
+      "isSeniorCitizen": false,
+      "language": "en",
+      "easyAccessMode": false,
+      "passwordHash": "0fd4d765aa8b8946a7fc329ac24f44e4:e9e4e2454637f539a02ce33aacf31263bd633bd9074f0b28fb7f7a8c87aedd4ef49c94f4c69279de92cfb5a75136f6b3ab6e4a8d0e6ea2d07764506ec04063a7",
+      "verificationCode": "999459",
+      "notificationPrefs": {
+        "inApp": true,
+        "browser": true,
+        "push": false,
+        "email": false,
+        "sms": false
+      },
+      "createdAt": "2026-11-29T05:46:28.345Z",
+      "updatedAt": "2026-11-29T05:46:28.345Z",
+      "resetCode": "973853",
+      "resetCodeExpiresAt": 1795932088455
+    },
+    {
+      "id": "usr-498b2e3d7b9f",
+      "email": "citizen-1795931252807@example.com",
+      "fullName": "Aarav Sharma",
+      "phone": "9876543210",
+      "role": "organisation_owner",
+      "emailVerified": false,
+      "isSeniorCitizen": false,
+      "language": "en",
+      "easyAccessMode": false,
+      "passwordHash": "36238b10032e1b7a784c5b410e022d4e:3b125dc3debae4a0f1ee13292a675b3bc96a013258f13a41cb8b00b021edc296df9a706164b57c1acade6a5f832d9f4e13bd23d673c5d8ca5095d7645e7020cd",
+      "verificationCode": "408049",
+      "notificationPrefs": {
+        "inApp": true,
+        "browser": true,
+        "push": false,
+        "email": false,
+        "sms": false
+      },
+      "createdAt": "2026-11-29T05:47:32.841Z",
+      "updatedAt": "2026-11-29T05:47:33.179Z",
+      "organisationId": "org-11e5f66f11"
+    },
+    {
+      "id": "usr-38d559562214",
+      "email": "fallback-1795931253219@example.com",
+      "fullName": "Fallback User",
+      "phone": "",
+      "role": "customer",
+      "emailVerified": false,
+      "isSeniorCitizen": false,
+      "language": "en",
+      "easyAccessMode": false,
+      "passwordHash": "33a8fa40a8ab0118daeb160062528768:638e880850466bc16fad9be4275cdf559b5b4f8ced22778f476558dc71bb381cdac3ce7b5b6d459dd0ca0980b5692647ead7b661af12b1d66aaa2430bd4bbd23",
+      "verificationCode": "662608",
+      "notificationPrefs": {
+        "inApp": true,
+        "browser": true,
+        "push": false,
+        "email": false,
+        "sms": false
+      },
+      "createdAt": "2026-11-29T05:47:33.221Z",
+      "updatedAt": "2026-11-29T05:47:33.221Z",
+      "resetCode": "393247",
+      "resetCodeExpiresAt": 1795932153299
     }
   ],
   "familyMembers": [],
@@ -4350,6 +4444,50 @@
   ],
   "organisations": [
     {
+      "id": "org-11e5f66f11",
+      "name": "Narmada Care Clinic 1795931253160",
+      "category": "Clinics",
+      "ownerId": "usr-498b2e3d7b9f",
+      "ownerName": "Dr. Kavita Rao",
+      "officialEmail": "clinic-1795931253160@example.com",
+      "contactNumber": "9826012345",
+      "description": "Community clinic applying for verified QueueLess onboarding.",
+      "imageUrl": "/src/assets/images/org_hospital_facility_1795900506582.jpg",
+      "status": "approved",
+      "queueRules": {
+        "seniorPriorityEnabled": true,
+        "seniorRatioPerNormal": 2,
+        "noShowGraceMinutes": 10,
+        "maxRecallAttempts": 2,
+        "tokenExpiryMinutes": 120,
+        "allowWalkIns": true
+      },
+      "createdAt": "2026-11-29T05:47:33.179Z",
+      "updatedAt": "2026-11-29T05:47:33.179Z"
+    },
+    {
+      "id": "org-516d57ac5f",
+      "name": "Narmada Care Clinic 1795931188260",
+      "category": "Clinics",
+      "ownerId": "usr-e674202387e4",
+      "ownerName": "Dr. Kavita Rao",
+      "officialEmail": "clinic-1795931188260@example.com",
+      "contactNumber": "9826012345",
+      "description": "Community clinic applying for verified QueueLess onboarding.",
+      "imageUrl": "/src/assets/images/org_hospital_facility_1795900506582.jpg",
+      "status": "approved",
+      "queueRules": {
+        "seniorPriorityEnabled": true,
+        "seniorRatioPerNormal": 2,
+        "noShowGraceMinutes": 10,
+        "maxRecallAttempts": 2,
+        "tokenExpiryMinutes": 120,
+        "allowWalkIns": true
+      },
+      "createdAt": "2026-11-29T05:46:28.325Z",
+      "updatedAt": "2026-11-29T05:46:28.325Z"
+    },
+    {
       "id": "org-7368fd1ff6",
       "name": "Narmada Care Clinic 1795910121500",
       "category": "Clinics",
@@ -4616,6 +4754,48 @@
   ],
   "applications": [
     {
+      "id": "app-a14425397d77",
+      "applicantUserId": "usr-498b2e3d7b9f",
+      "organisationName": "Narmada Care Clinic 1795931253160",
+      "category": "Clinics",
+      "ownerName": "Dr. Kavita Rao",
+      "officialEmail": "clinic-1795931253160@example.com",
+      "contactNumber": "9826012345",
+      "country": "India",
+      "state": "Madhya Pradesh",
+      "district": "Indore",
+      "city": "Indore",
+      "locality": "Vijay Nagar",
+      "address": "Plot 12, Scheme 54, Vijay Nagar, Indore",
+      "description": "Community clinic applying for verified QueueLess onboarding.",
+      "verificationDocNote": "Standard registration details submitted",
+      "status": "approved",
+      "createdAt": "2026-11-29T05:47:33.165Z",
+      "updatedAt": "2026-11-29T05:47:33.179Z",
+      "reviewNote": "Verified registration details"
+    },
+    {
+      "id": "app-292f3960712d",
+      "applicantUserId": "usr-e674202387e4",
+      "organisationName": "Narmada Care Clinic 1795931188260",
+      "category": "Clinics",
+      "ownerName": "Dr. Kavita Rao",
+      "officialEmail": "clinic-1795931188260@example.com",
+      "contactNumber": "9826012345",
+      "country": "India",
+      "state": "Madhya Pradesh",
+      "district": "Indore",
+      "city": "Indore",
+      "locality": "Vijay Nagar",
+      "address": "Plot 12, Scheme 54, Vijay Nagar, Indore",
+      "description": "Community clinic applying for verified QueueLess onboarding.",
+      "verificationDocNote": "Standard registration details submitted",
+      "status": "approved",
+      "createdAt": "2026-11-29T05:46:28.264Z",
+      "updatedAt": "2026-11-29T05:46:28.325Z",
+      "reviewNote": "Verified registration details"
+    },
+    {
       "id": "app-71fa6fde2b25",
       "applicantUserId": "usr-bcc5617731c0",
       "organisationName": "Narmada Care Clinic 1795910121500",
@@ -4797,7 +4977,7 @@
       "address": "E-4 Sector, Main Road, Arera Colony, Bhopal, Madhya Pradesh",
       "lat": 23.2245,
       "lng": 77.4342,
-      "announcement": "Please keep your digital QR token ready when 2 tokens remain ahead of you.",
+      "announcement": "Server verification slow, ~10m delay.",
       "operatingHours": [
         {
           "day": "Mon",
@@ -5682,6 +5862,124 @@
       "holidays": [],
       "queuePaused": false,
       "active": true
+    },
+    {
+      "id": "br-5e271c5258",
+      "organisationId": "org-516d57ac5f",
+      "name": "Vijay Nagar Main Branch",
+      "country": "India",
+      "state": "Madhya Pradesh",
+      "district": "Indore",
+      "city": "Indore",
+      "locality": "Vijay Nagar",
+      "address": "Plot 12, Scheme 54, Vijay Nagar, Indore",
+      "announcement": "Welcome! Track your live queue status on your phone.",
+      "operatingHours": [
+        {
+          "day": "Mon",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Tue",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Wed",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Thu",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Fri",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Sat",
+          "open": "09:30",
+          "close": "14:30",
+          "closed": false
+        },
+        {
+          "day": "Sun",
+          "open": "00:00",
+          "close": "00:00",
+          "closed": true
+        }
+      ],
+      "holidays": [],
+      "queuePaused": false,
+      "active": true
+    },
+    {
+      "id": "br-74ca57eba8",
+      "organisationId": "org-11e5f66f11",
+      "name": "Vijay Nagar Main Branch",
+      "country": "India",
+      "state": "Madhya Pradesh",
+      "district": "Indore",
+      "city": "Indore",
+      "locality": "Vijay Nagar",
+      "address": "Plot 12, Scheme 54, Vijay Nagar, Indore",
+      "announcement": "Welcome! Track your live queue status on your phone.",
+      "operatingHours": [
+        {
+          "day": "Mon",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Tue",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Wed",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Thu",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Fri",
+          "open": "09:00",
+          "close": "18:00",
+          "closed": false
+        },
+        {
+          "day": "Sat",
+          "open": "09:30",
+          "close": "14:30",
+          "closed": false
+        },
+        {
+          "day": "Sun",
+          "open": "00:00",
+          "close": "00:00",
+          "closed": true
+        }
+      ],
+      "holidays": [],
+      "queuePaused": false,
+      "active": true
     }
   ],
   "services": [
@@ -6047,6 +6345,48 @@
           "instructions": "Carry original photo ID."
         }
       ]
+    },
+    {
+      "id": "srv-5a7d8200a8",
+      "organisationId": "org-516d57ac5f",
+      "branchId": "br-5e271c5258",
+      "name": "General Service Desk",
+      "description": "Primary queue service counter.",
+      "prefix": "GEN",
+      "avgDurationMinutes": 10,
+      "dailyLimit": 120,
+      "priorityEligible": true,
+      "active": true,
+      "operatingHoursLabel": "09:00 – 18:00",
+      "documents": [
+        {
+          "id": "doc-srv-5a7d8200a8-1",
+          "name": "Valid Photo Identification",
+          "required": true,
+          "instructions": "Carry original photo ID."
+        }
+      ]
+    },
+    {
+      "id": "srv-48729b5775",
+      "organisationId": "org-11e5f66f11",
+      "branchId": "br-74ca57eba8",
+      "name": "General Service Desk",
+      "description": "Primary queue service counter.",
+      "prefix": "GEN",
+      "avgDurationMinutes": 10,
+      "dailyLimit": 120,
+      "priorityEligible": true,
+      "active": true,
+      "operatingHoursLabel": "09:00 – 18:00",
+      "documents": [
+        {
+          "id": "doc-srv-48729b5775-1",
+          "name": "Valid Photo Identification",
+          "required": true,
+          "instructions": "Carry original photo ID."
+        }
+      ]
     }
   ],
   "counters": [
@@ -6229,6 +6569,30 @@
       "name": "Counter 1 — Main Desk",
       "serviceIds": [
         "srv-a2e23b79da"
+      ],
+      "status": "active",
+      "currentTokenId": null,
+      "currentTokenNumber": null
+    },
+    {
+      "id": "ctr-d46d7090e7",
+      "organisationId": "org-516d57ac5f",
+      "branchId": "br-5e271c5258",
+      "name": "Counter 1 — Main Desk",
+      "serviceIds": [
+        "srv-5a7d8200a8"
+      ],
+      "status": "active",
+      "currentTokenId": null,
+      "currentTokenNumber": null
+    },
+    {
+      "id": "ctr-ceb4f247c3",
+      "organisationId": "org-11e5f66f11",
+      "branchId": "br-74ca57eba8",
+      "name": "Counter 1 — Main Desk",
+      "serviceIds": [
+        "srv-48729b5775"
       ],
       "status": "active",
       "currentTokenId": null,
@@ -6675,9 +7039,736 @@
       "checkedInAt": "2026-11-28T23:55:21.472Z",
       "completedAt": "2026-11-28T23:55:21.484Z",
       "actualServiceMinutes": 8
+    },
+    {
+      "id": "bk-0cb94347210e",
+      "bookingCode": "QL-B83FC1EC",
+      "tokenNumber": "OPD-001",
+      "tokenSeq": 1,
+      "qrVerificationId": "8e5b7d4463f5a392621fd896",
+      "qrSignature": "f49eb86b2a4341aedb111181dd17aadc",
+      "userId": "usr-e674202387e4",
+      "customerName": "Aarav Sharma",
+      "beneficiaryName": "Aarav Sharma",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "10:00 – 11:00",
+      "source": "online",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "completed",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 3,
+      "queuePosition": 1,
+      "customersAhead": 0,
+      "notifiedMilestones": [
+        "token_generated",
+        "turn_approaching"
+      ],
+      "createdAt": "2026-11-29T05:46:28.029Z",
+      "updatedAt": "2026-11-29T05:46:28.242Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:46:28.029Z",
+          "actor": "Aarav Sharma",
+          "action": "booking.created",
+          "detail": "Token OPD-001 generated via online · Smart-allocated to Counter 1 — OPD Desk A."
+        },
+        {
+          "at": "2026-11-29T05:46:28.234Z",
+          "actor": "Platform Admin",
+          "action": "qr.checked_in",
+          "detail": "Verified QR code and checked in at reception."
+        },
+        {
+          "at": "2026-11-29T05:46:28.242Z",
+          "actor": "Platform Admin",
+          "action": "booking.completed",
+          "detail": "Status updated to completed by staff."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 3,
+        "customersAhead": 0,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 9.1,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 8,
+        "confidence": "high",
+        "factorsSummary": "0 ahead · 1/1 counter(s) active · ~9 min avg (8 completed visits).",
+        "updatedAt": "2026-11-29T05:46:28.040Z"
+      },
+      "checkedInAt": "2026-11-29T05:46:28.234Z",
+      "completedAt": "2026-11-29T05:46:28.242Z",
+      "actualServiceMinutes": 8
+    },
+    {
+      "id": "bk-5b47046d97ee",
+      "bookingCode": "QL-BA5D12DA",
+      "tokenNumber": "OPD-002",
+      "tokenSeq": 2,
+      "qrVerificationId": "9c5b1b8b312f0ff534658eea",
+      "qrSignature": "f719c33efc5a0cbad4921164b306236e",
+      "userId": "walkin",
+      "customerName": "Walk-in Guest 1",
+      "beneficiaryName": "Walk-in Guest 1",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "Walk-in Desk",
+      "source": "walk_in",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "waiting",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 9,
+      "queuePosition": 2,
+      "customersAhead": 1,
+      "notifiedMilestones": [
+        "token_generated"
+      ],
+      "createdAt": "2026-11-29T05:46:28.464Z",
+      "updatedAt": "2026-11-29T05:46:28.464Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:46:28.464Z",
+          "actor": "Walk-in Guest 1",
+          "action": "booking.created",
+          "detail": "Token OPD-002 generated via walk_in · Smart-allocated to Counter 1 — OPD Desk A."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 9,
+        "customersAhead": 1,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 11,
+        "confidence": "high",
+        "factorsSummary": "1 ahead · 1/1 counter(s) active · ~9 min avg (11 completed visits).",
+        "updatedAt": "2026-11-29T05:47:33.565Z"
+      }
+    },
+    {
+      "id": "bk-772a398d2926",
+      "bookingCode": "QL-006FC1DD",
+      "tokenNumber": "OPD-003",
+      "tokenSeq": 3,
+      "qrVerificationId": "9be0638efa87dd7a7f564c88",
+      "qrSignature": "9264d5287be298184e4b8d54703803b7",
+      "userId": "walkin",
+      "customerName": "Walk-in Guest 2",
+      "beneficiaryName": "Walk-in Guest 2",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "Walk-in Desk",
+      "source": "walk_in",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "waiting",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 18,
+      "queuePosition": 3,
+      "customersAhead": 2,
+      "notifiedMilestones": [
+        "token_generated"
+      ],
+      "createdAt": "2026-11-29T05:46:28.520Z",
+      "updatedAt": "2026-11-29T05:46:28.520Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:46:28.520Z",
+          "actor": "Walk-in Guest 2",
+          "action": "booking.created",
+          "detail": "Token OPD-003 generated via walk_in · Smart-allocated to Counter 1 — OPD Desk A."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 18,
+        "customersAhead": 2,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 11,
+        "confidence": "high",
+        "factorsSummary": "2 ahead · 1/1 counter(s) active · ~9 min avg (11 completed visits).",
+        "updatedAt": "2026-11-29T05:47:33.565Z"
+      }
+    },
+    {
+      "id": "bk-624509c60d2e",
+      "bookingCode": "QL-CBFAFEEF",
+      "tokenNumber": "OPD-004",
+      "tokenSeq": 4,
+      "qrVerificationId": "659efab6491a1fe1df7464de",
+      "qrSignature": "415db5f10f8312176fd7b2cd268a00ca",
+      "userId": "walkin",
+      "customerName": "Walk-in Guest 3",
+      "beneficiaryName": "Walk-in Guest 3",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "Walk-in Desk",
+      "source": "walk_in",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "waiting",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 27,
+      "queuePosition": 4,
+      "customersAhead": 3,
+      "notifiedMilestones": [
+        "token_generated"
+      ],
+      "createdAt": "2026-11-29T05:46:28.543Z",
+      "updatedAt": "2026-11-29T05:46:28.543Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:46:28.543Z",
+          "actor": "Walk-in Guest 3",
+          "action": "booking.created",
+          "detail": "Token OPD-004 generated via walk_in · Smart-allocated to Counter 1 — OPD Desk A."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 27,
+        "customersAhead": 3,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 11,
+        "confidence": "high",
+        "factorsSummary": "3 ahead · 1/1 counter(s) active · ~9 min avg (11 completed visits).",
+        "updatedAt": "2026-11-29T05:47:33.565Z"
+      }
+    },
+    {
+      "id": "bk-aecb021bf463",
+      "bookingCode": "QL-61BFB233",
+      "tokenNumber": "OPD-005",
+      "tokenSeq": 5,
+      "qrVerificationId": "0826bbc88739f8a8629225ae",
+      "qrSignature": "ede9b34cc946611ad12a5c2a91aab78f",
+      "userId": "usr-e674202387e4",
+      "customerName": "Aarav Sharma",
+      "beneficiaryName": "Aarav Sharma",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "11:00 – 12:00",
+      "source": "online",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "waiting",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 3,
+      "queuePosition": 1,
+      "customersAhead": 0,
+      "notifiedMilestones": [
+        "token_generated",
+        "turn_approaching"
+      ],
+      "createdAt": "2026-11-29T05:46:28.563Z",
+      "updatedAt": "2026-11-29T05:46:28.563Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:46:28.563Z",
+          "actor": "Aarav Sharma",
+          "action": "booking.created",
+          "detail": "Token OPD-005 generated via online · Smart-allocated to Counter 1 — OPD Desk A."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 3,
+        "customersAhead": 0,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 11,
+        "confidence": "high",
+        "factorsSummary": "0 ahead · 1/1 counter(s) active · ~9 min avg (11 completed visits).",
+        "updatedAt": "2026-11-29T05:47:33.565Z"
+      }
+    },
+    {
+      "id": "bk-af1e8b595b79",
+      "bookingCode": "QL-427D18A6",
+      "tokenNumber": "OPD-006",
+      "tokenSeq": 6,
+      "qrVerificationId": "36d9b79ce9242c70e8eb1bf7",
+      "qrSignature": "9ec8ce6f4449a0801b982d07a70a85dc",
+      "userId": "usr-498b2e3d7b9f",
+      "customerName": "Aarav Sharma",
+      "beneficiaryName": "Aarav Sharma",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "10:00 – 11:00",
+      "source": "online",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "completed",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 9,
+      "queuePosition": 2,
+      "customersAhead": 1,
+      "notifiedMilestones": [
+        "token_generated",
+        "turn_approaching"
+      ],
+      "createdAt": "2026-11-29T05:47:32.960Z",
+      "updatedAt": "2026-11-29T05:47:33.136Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:47:32.960Z",
+          "actor": "Aarav Sharma",
+          "action": "booking.created",
+          "detail": "Token OPD-006 generated via online · Smart-allocated to Counter 1 — OPD Desk A."
+        },
+        {
+          "at": "2026-11-29T05:47:33.128Z",
+          "actor": "Platform Admin",
+          "action": "qr.checked_in",
+          "detail": "Verified QR code and checked in at reception."
+        },
+        {
+          "at": "2026-11-29T05:47:33.136Z",
+          "actor": "Platform Admin",
+          "action": "booking.completed",
+          "detail": "Status updated to completed by staff."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 9,
+        "customersAhead": 1,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 9,
+        "confidence": "high",
+        "factorsSummary": "1 ahead · 1/1 counter(s) active · ~9 min avg (9 completed visits).",
+        "updatedAt": "2026-11-29T05:47:32.970Z"
+      },
+      "checkedInAt": "2026-11-29T05:47:33.128Z",
+      "completedAt": "2026-11-29T05:47:33.136Z",
+      "actualServiceMinutes": 8
+    },
+    {
+      "id": "bk-b10b217021af",
+      "bookingCode": "QL-9DA6DD7A",
+      "tokenNumber": "OPD-007",
+      "tokenSeq": 7,
+      "qrVerificationId": "6cfec67a3d10ad468ac01cae",
+      "qrSignature": "0618d5493f640ab2925e8c80ef00f2e6",
+      "userId": "walkin",
+      "customerName": "Walk-in Guest 1",
+      "beneficiaryName": "Walk-in Guest 1",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "Walk-in Desk",
+      "source": "walk_in",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "waiting",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 36,
+      "queuePosition": 5,
+      "customersAhead": 4,
+      "notifiedMilestones": [
+        "token_generated"
+      ],
+      "createdAt": "2026-11-29T05:47:33.323Z",
+      "updatedAt": "2026-11-29T05:47:33.323Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:47:33.323Z",
+          "actor": "Walk-in Guest 1",
+          "action": "booking.created",
+          "detail": "Token OPD-007 generated via walk_in · Smart-allocated to Counter 1 — OPD Desk A."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 36,
+        "customersAhead": 4,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 11,
+        "confidence": "high",
+        "factorsSummary": "4 ahead · 1/1 counter(s) active · ~9 min avg (11 completed visits).",
+        "updatedAt": "2026-11-29T05:47:33.565Z"
+      }
+    },
+    {
+      "id": "bk-7bc3254bad21",
+      "bookingCode": "QL-653D4FB7",
+      "tokenNumber": "OPD-008",
+      "tokenSeq": 8,
+      "qrVerificationId": "35c2fc8394bfc3d9a070c41c",
+      "qrSignature": "773146f670eb057e62f7129620b1ad5a",
+      "userId": "walkin",
+      "customerName": "Walk-in Guest 2",
+      "beneficiaryName": "Walk-in Guest 2",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "Walk-in Desk",
+      "source": "walk_in",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "waiting",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 45,
+      "queuePosition": 6,
+      "customersAhead": 5,
+      "notifiedMilestones": [
+        "token_generated"
+      ],
+      "createdAt": "2026-11-29T05:47:33.352Z",
+      "updatedAt": "2026-11-29T05:47:33.352Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:47:33.352Z",
+          "actor": "Walk-in Guest 2",
+          "action": "booking.created",
+          "detail": "Token OPD-008 generated via walk_in · Smart-allocated to Counter 1 — OPD Desk A."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 45,
+        "customersAhead": 5,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 11,
+        "confidence": "high",
+        "factorsSummary": "5 ahead · 1/1 counter(s) active · ~9 min avg (11 completed visits).",
+        "updatedAt": "2026-11-29T05:47:33.565Z"
+      }
+    },
+    {
+      "id": "bk-fa3f789d9e2b",
+      "bookingCode": "QL-7AF9D345",
+      "tokenNumber": "OPD-009",
+      "tokenSeq": 9,
+      "qrVerificationId": "c704aa2e7b54afe89fae27ab",
+      "qrSignature": "a9cb640d9675050391e18f89bb0f362f",
+      "userId": "walkin",
+      "customerName": "Walk-in Guest 3",
+      "beneficiaryName": "Walk-in Guest 3",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "Walk-in Desk",
+      "source": "walk_in",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "waiting",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 53,
+      "queuePosition": 7,
+      "customersAhead": 6,
+      "notifiedMilestones": [
+        "token_generated"
+      ],
+      "createdAt": "2026-11-29T05:47:33.430Z",
+      "updatedAt": "2026-11-29T05:47:33.430Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:47:33.430Z",
+          "actor": "Walk-in Guest 3",
+          "action": "booking.created",
+          "detail": "Token OPD-009 generated via walk_in · Smart-allocated to Counter 1 — OPD Desk A."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 53,
+        "customersAhead": 6,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 11,
+        "confidence": "high",
+        "factorsSummary": "6 ahead · 1/1 counter(s) active · ~9 min avg (11 completed visits).",
+        "updatedAt": "2026-11-29T05:47:33.565Z"
+      }
+    },
+    {
+      "id": "bk-bc1a663fd8cd",
+      "bookingCode": "QL-FA2523ED",
+      "tokenNumber": "OPD-010",
+      "tokenSeq": 10,
+      "qrVerificationId": "52b58b315e64034edcdac077",
+      "qrSignature": "b274eeaf977c3855e1df6c5455fa55f5",
+      "userId": "usr-498b2e3d7b9f",
+      "customerName": "Aarav Sharma",
+      "beneficiaryName": "Aarav Sharma",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "11:00 – 12:00",
+      "source": "online",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "cancelled",
+      "recallCount": 0,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 19,
+      "queuePosition": 2,
+      "customersAhead": 1,
+      "notifiedMilestones": [
+        "token_generated",
+        "turn_approaching"
+      ],
+      "createdAt": "2026-11-29T05:47:33.450Z",
+      "updatedAt": "2026-11-29T05:47:33.484Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:47:33.450Z",
+          "actor": "Aarav Sharma",
+          "action": "booking.created",
+          "detail": "Token OPD-010 generated via online · Smart-allocated to Counter 1 — OPD Desk A."
+        },
+        {
+          "at": "2026-11-29T05:47:33.484Z",
+          "actor": "Aarav Sharma",
+          "action": "booking.cancelled",
+          "detail": "Cancelled by customer."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 19,
+        "customersAhead": 1,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 10,
+        "confidence": "high",
+        "factorsSummary": "1 ahead · 1/1 counter(s) active · ~9 min avg (10 completed visits). (+10m delay advisory)",
+        "updatedAt": "2026-11-29T05:47:33.451Z"
+      }
+    },
+    {
+      "id": "bk-ad1416cd5fe1",
+      "bookingCode": "QL-879A16CA",
+      "tokenNumber": "OPD-011",
+      "tokenSeq": 11,
+      "qrVerificationId": "15778adc8481baedad9aff2b",
+      "qrSignature": "1fb2a8af6afdcfe1e3ca170f2b582e82",
+      "userId": "usr-498b2e3d7b9f",
+      "customerName": "Aarav Sharma",
+      "beneficiaryName": "Aarav Sharma",
+      "beneficiaryRelation": "Self",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceId": "srv-apex-opd",
+      "serviceName": "General Medicine OPD",
+      "counterId": "ctr-apex-opd-1",
+      "counterName": "Counter 1 — OPD Desk A",
+      "bookingDate": "2026-11-29",
+      "timeSlot": "12:00 – 13:00",
+      "source": "online",
+      "isSeniorPriority": false,
+      "seniorVerifiedByStaff": false,
+      "status": "completed",
+      "recallCount": 1,
+      "preparedDocuments": [],
+      "estimatedWaitMinutes": 3,
+      "queuePosition": 1,
+      "customersAhead": 0,
+      "notifiedMilestones": [
+        "token_generated",
+        "turn_approaching"
+      ],
+      "createdAt": "2026-11-29T05:47:33.516Z",
+      "updatedAt": "2026-11-29T05:47:33.565Z",
+      "auditTrail": [
+        {
+          "at": "2026-11-29T05:47:33.516Z",
+          "actor": "Aarav Sharma",
+          "action": "booking.created",
+          "detail": "Token OPD-011 generated via online · Smart-allocated to Counter 1 — OPD Desk A."
+        },
+        {
+          "at": "2026-11-29T05:47:33.541Z",
+          "actor": "Platform Admin",
+          "action": "counter.reassigned",
+          "detail": "Counter changed from Counter 1 — OPD Desk A to Counter 1 — OPD Desk A (Balancing counter workload)."
+        },
+        {
+          "at": "2026-11-29T05:47:33.548Z",
+          "actor": "Platform Admin",
+          "action": "booking.missed",
+          "detail": "Status updated to missed by staff."
+        },
+        {
+          "at": "2026-11-29T05:47:33.556Z",
+          "actor": "Platform Admin",
+          "action": "booking.requeued",
+          "detail": "Missed appointment recalled and re-inserted into active queue at Counter 1 — OPD Desk A (attempt #1)."
+        },
+        {
+          "at": "2026-11-29T05:47:33.565Z",
+          "actor": "Platform Admin",
+          "action": "booking.completed",
+          "detail": "Status updated to completed by staff."
+        }
+      ],
+      "waitPrediction": {
+        "estimatedMinutes": 3,
+        "customersAhead": 0,
+        "activeCounters": 1,
+        "totalCounters": 1,
+        "counterAvailabilityRatio": 1,
+        "avgServiceMinutes": 8.9,
+        "historicalAvgMinutes": 8,
+        "historicalSamples": 10,
+        "confidence": "high",
+        "factorsSummary": "0 ahead · 1/1 counter(s) active · ~9 min avg (10 completed visits).",
+        "updatedAt": "2026-11-29T05:47:33.556Z"
+      },
+      "checkedInAt": "2026-11-29T05:47:33.556Z",
+      "completedAt": "2026-11-29T05:47:33.565Z",
+      "actualServiceMinutes": 8
     }
   ],
   "feedback": [
+    {
+      "id": "fb-640cc14cca",
+      "bookingId": "bk-af1e8b595b79",
+      "userId": "usr-498b2e3d7b9f",
+      "customerName": "Aarav Sharma",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceName": "General Medicine OPD",
+      "rating": 5,
+      "serviceExperience": 5,
+      "waitTimeExperience": 4,
+      "comment": "Smooth experience",
+      "createdAt": "2026-11-29T05:47:33.148Z"
+    },
+    {
+      "id": "fb-67055ae7ac",
+      "bookingId": "bk-0cb94347210e",
+      "userId": "usr-e674202387e4",
+      "customerName": "Aarav Sharma",
+      "organisationId": "org-apex-hospital",
+      "organisationName": "Apex Care Multi-Specialty Hospital",
+      "branchId": "br-apex-bhopal",
+      "branchName": "Arera Colony Main Wing",
+      "serviceName": "General Medicine OPD",
+      "rating": 5,
+      "serviceExperience": 5,
+      "waitTimeExperience": 4,
+      "comment": "Smooth experience",
+      "createdAt": "2026-11-29T05:46:28.251Z"
+    },
     {
       "id": "fb-20542623d0",
       "bookingId": "bk-ea5833be074e",
@@ -6808,6 +7899,378 @@
     }
   ],
   "notifications": [
+    {
+      "id": "ntf-b71c48cbbb",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "completed",
+      "title": "Visit Completed (OPD-011)",
+      "message": "Your service at Apex Care Multi-Specialty Hospital is complete. Share your feedback anytime.",
+      "tokenId": "bk-ad1416cd5fe1",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.565Z"
+    },
+    {
+      "id": "ntf-4b252de5cc",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "rescheduled",
+      "title": "Token OPD-011 Recalled to Queue",
+      "message": "Your missed appointment at Arera Colony Main Wing was re-queued at position #1 (Counter 1 — OPD Desk A).",
+      "tokenId": "bk-ad1416cd5fe1",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.556Z"
+    },
+    {
+      "id": "ntf-45e24d22b4",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "delay",
+      "title": "Missed Call (OPD-011)",
+      "message": "Token OPD-011 was marked no-show at Arera Colony Main Wing. Please contact reception or rebook.",
+      "tokenId": "bk-ad1416cd5fe1",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.548Z"
+    },
+    {
+      "id": "ntf-4ea2d5e60c",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "counter_assigned",
+      "title": "Counter Assigned: Counter 1 — OPD Desk A",
+      "message": "Token OPD-011 at Arera Colony Main Wing is now assigned to Counter 1 — OPD Desk A.",
+      "tokenId": "bk-ad1416cd5fe1",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.541Z"
+    },
+    {
+      "id": "ntf-3f3186ad24",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "token_generated",
+      "title": "Token OPD-011 Confirmed",
+      "message": "Your digital queue token for General Medicine OPD at Apex Care Multi-Specialty Hospital (Arera Colony Main Wing) is ready. Assigned: Counter 1 — OPD Desk A · Position #2 (est. 9 min).",
+      "tokenId": "bk-ad1416cd5fe1",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.517Z"
+    },
+    {
+      "id": "ntf-8aa5dd5653",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "turn_approaching",
+      "title": "Your turn is approaching",
+      "message": "Token OPD-011 at Arera Colony Main Wing is now #2 in line (est. 9 min).",
+      "tokenId": "bk-ad1416cd5fe1",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.516Z"
+    },
+    {
+      "id": "ntf-e764c5b0ed",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "cancelled",
+      "title": "Token OPD-010 Cancelled",
+      "message": "Your booking at Apex Care Multi-Specialty Hospital (Arera Colony Main Wing) has been cancelled.",
+      "tokenId": "bk-bc1a663fd8cd",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.484Z"
+    },
+    {
+      "id": "ntf-5da1e6e24e",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "delay",
+      "title": "Queue Delay Notice (~10 min)",
+      "message": "Arera Colony Main Wing: Server verification slow, ~10m delay. Updated est. wait for OPD-010: ~19 min.",
+      "tokenId": "bk-bc1a663fd8cd",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.473Z"
+    },
+    {
+      "id": "ntf-e7c6b83b87",
+      "userId": "usr-e674202387e4",
+      "type": "delay",
+      "title": "Queue Delay Notice (~10 min)",
+      "message": "Arera Colony Main Wing: Server verification slow, ~10m delay. Updated est. wait for OPD-005: ~13 min.",
+      "tokenId": "bk-aecb021bf463",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.472Z"
+    },
+    {
+      "id": "ntf-cca3622876",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "token_generated",
+      "title": "Token OPD-010 Confirmed",
+      "message": "Your digital queue token for General Medicine OPD at Apex Care Multi-Specialty Hospital (Arera Colony Main Wing) is ready. Assigned: Counter 1 — OPD Desk A · Position #2 (est. 9 min).",
+      "tokenId": "bk-bc1a663fd8cd",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.451Z"
+    },
+    {
+      "id": "ntf-240f195dad",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "turn_approaching",
+      "title": "Your turn is approaching",
+      "message": "Token OPD-010 at Arera Colony Main Wing is now #2 in line (est. 9 min).",
+      "tokenId": "bk-bc1a663fd8cd",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.451Z"
+    },
+    {
+      "id": "ntf-da20aaed55",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "booking_confirmed",
+      "title": "Organisation Approved: Narmada Care Clinic 1795931253160",
+      "message": "Your organisation application has been verified and is now live for public discovery and multi-branch management.",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.179Z"
+    },
+    {
+      "id": "ntf-2f2f1014a2",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "completed",
+      "title": "Visit Completed (OPD-006)",
+      "message": "Your service at Apex Care Multi-Specialty Hospital is complete. Share your feedback anytime.",
+      "tokenId": "bk-af1e8b595b79",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:33.136Z"
+    },
+    {
+      "id": "ntf-d56a0b5d86",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "token_generated",
+      "title": "Token OPD-006 Confirmed",
+      "message": "Your digital queue token for General Medicine OPD at Apex Care Multi-Specialty Hospital (Arera Colony Main Wing) is ready. Assigned: Counter 1 — OPD Desk A · Position #2 (est. 9 min).",
+      "tokenId": "bk-af1e8b595b79",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:32.971Z"
+    },
+    {
+      "id": "ntf-a808449491",
+      "userId": "usr-498b2e3d7b9f",
+      "type": "turn_approaching",
+      "title": "Your turn is approaching",
+      "message": "Token OPD-006 at Arera Colony Main Wing is now #2 in line (est. 9 min).",
+      "tokenId": "bk-af1e8b595b79",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:47:32.970Z"
+    },
+    {
+      "id": "ntf-c3f9925c67",
+      "userId": "usr-e674202387e4",
+      "type": "delay",
+      "title": "Queue Delay Notice (~10 min)",
+      "message": "Arera Colony Main Wing: Server verification slow, ~10m delay. Updated est. wait for OPD-005: ~13 min.",
+      "tokenId": "bk-aecb021bf463",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:46:28.622Z"
+    },
+    {
+      "id": "ntf-f8295170ba",
+      "userId": "usr-e674202387e4",
+      "type": "token_generated",
+      "title": "Token OPD-005 Confirmed",
+      "message": "Your digital queue token for General Medicine OPD at Apex Care Multi-Specialty Hospital (Arera Colony Main Wing) is ready. Assigned: Counter 1 — OPD Desk A · Position #1 (est. 3 min).",
+      "tokenId": "bk-aecb021bf463",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:46:28.564Z"
+    },
+    {
+      "id": "ntf-b361f188b6",
+      "userId": "usr-e674202387e4",
+      "type": "turn_approaching",
+      "title": "Your turn is approaching",
+      "message": "Token OPD-005 at Arera Colony Main Wing is now #1 in line (est. 3 min).",
+      "tokenId": "bk-aecb021bf463",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:46:28.563Z"
+    },
+    {
+      "id": "ntf-7ca508ef28",
+      "userId": "usr-e674202387e4",
+      "type": "booking_confirmed",
+      "title": "Organisation Approved: Narmada Care Clinic 1795931188260",
+      "message": "Your organisation application has been verified and is now live for public discovery and multi-branch management.",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:46:28.325Z"
+    },
+    {
+      "id": "ntf-a501053034",
+      "userId": "usr-e674202387e4",
+      "type": "completed",
+      "title": "Visit Completed (OPD-001)",
+      "message": "Your service at Apex Care Multi-Specialty Hospital is complete. Share your feedback anytime.",
+      "tokenId": "bk-0cb94347210e",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:46:28.242Z"
+    },
+    {
+      "id": "ntf-4b7eeac72e",
+      "userId": "usr-e674202387e4",
+      "type": "token_generated",
+      "title": "Token OPD-001 Confirmed",
+      "message": "Your digital queue token for General Medicine OPD at Apex Care Multi-Specialty Hospital (Arera Colony Main Wing) is ready. Assigned: Counter 1 — OPD Desk A · Position #1 (est. 3 min).",
+      "tokenId": "bk-0cb94347210e",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:46:28.041Z"
+    },
+    {
+      "id": "ntf-f9d629fac4",
+      "userId": "usr-e674202387e4",
+      "type": "turn_approaching",
+      "title": "Your turn is approaching",
+      "message": "Token OPD-001 at Arera Colony Main Wing is now #1 in line (est. 3 min).",
+      "tokenId": "bk-0cb94347210e",
+      "read": false,
+      "channels": {
+        "inApp": "delivered",
+        "browser": "sent",
+        "push": "not_configured",
+        "email": "not_configured",
+        "sms": "not_configured"
+      },
+      "createdAt": "2026-11-29T05:46:28.041Z"
+    },
     {
       "id": "ntf-b5b2e6dbb4",
       "userId": "usr-bcc5617731c0",
@@ -7210,6 +8673,292 @@
     }
   ],
   "auditLogs": [
+    {
+      "actorId": "user-admin-bootstrap",
+      "actorName": "Platform Admin",
+      "actorRole": "platform_admin",
+      "action": "booking.requeued",
+      "targetType": "booking",
+      "targetId": "bk-ad1416cd5fe1",
+      "summary": "Re-queued missed token OPD-011 at Arera Colony Main Wing.",
+      "id": "aud-2d46414d0b",
+      "timestamp": "2026-11-29T05:47:33.556Z"
+    },
+    {
+      "actorId": "user-admin-bootstrap",
+      "actorName": "Platform Admin",
+      "actorRole": "platform_admin",
+      "action": "counter.reassigned",
+      "targetType": "booking",
+      "targetId": "bk-ad1416cd5fe1",
+      "summary": "Reassigned token OPD-011 to Counter 1 — OPD Desk A.",
+      "id": "aud-af62d519d5",
+      "timestamp": "2026-11-29T05:47:33.541Z"
+    },
+    {
+      "actorId": "usr-498b2e3d7b9f",
+      "actorName": "Aarav Sharma",
+      "actorRole": "customer",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-ad1416cd5fe1",
+      "summary": "Allocated atomic token OPD-011 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-fdce7d8a1d",
+      "timestamp": "2026-11-29T05:47:33.517Z"
+    },
+    {
+      "actorId": "usr-498b2e3d7b9f",
+      "actorName": "Aarav Sharma",
+      "actorRole": "organisation_owner",
+      "action": "booking.cancelled",
+      "targetType": "booking",
+      "targetId": "bk-bc1a663fd8cd",
+      "summary": "Cancelled token OPD-010.",
+      "id": "aud-17bc1f3d42",
+      "timestamp": "2026-11-29T05:47:33.484Z"
+    },
+    {
+      "actorId": "user-admin-bootstrap",
+      "actorName": "Platform Admin",
+      "actorRole": "platform_admin",
+      "action": "branch.delay_notified",
+      "targetType": "branch",
+      "targetId": "br-apex-bhopal",
+      "summary": "Broadcasted 10-minute delay notice to 2 waiting customer(s) at Arera Colony Main Wing.",
+      "id": "aud-b030725b10",
+      "timestamp": "2026-11-29T05:47:33.473Z"
+    },
+    {
+      "actorId": "usr-498b2e3d7b9f",
+      "actorName": "Aarav Sharma",
+      "actorRole": "customer",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-bc1a663fd8cd",
+      "summary": "Allocated atomic token OPD-010 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-b4ccd57868",
+      "timestamp": "2026-11-29T05:47:33.451Z"
+    },
+    {
+      "actorId": "walkin",
+      "actorName": "Walk-in Guest 3",
+      "actorRole": "staff_operator",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-fa3f789d9e2b",
+      "summary": "Allocated atomic token OPD-009 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-41df1c7683",
+      "timestamp": "2026-11-29T05:47:33.430Z"
+    },
+    {
+      "actorId": "walkin",
+      "actorName": "Walk-in Guest 2",
+      "actorRole": "staff_operator",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-7bc3254bad21",
+      "summary": "Allocated atomic token OPD-008 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-41c396b266",
+      "timestamp": "2026-11-29T05:47:33.352Z"
+    },
+    {
+      "actorId": "walkin",
+      "actorName": "Walk-in Guest 1",
+      "actorRole": "staff_operator",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-b10b217021af",
+      "summary": "Allocated atomic token OPD-007 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-09e3ffa8e4",
+      "timestamp": "2026-11-29T05:47:33.324Z"
+    },
+    {
+      "actorId": "usr-38d559562214",
+      "actorName": "Fallback User",
+      "actorRole": "customer",
+      "action": "user.registered",
+      "targetType": "user",
+      "targetId": "usr-38d559562214",
+      "summary": "New customer account registered (fallback-1795931253219@example.com).",
+      "id": "aud-1432106347",
+      "timestamp": "2026-11-29T05:47:33.290Z"
+    },
+    {
+      "actorId": "user-admin-bootstrap",
+      "actorName": "Platform Admin",
+      "actorRole": "platform_admin",
+      "action": "application.approved",
+      "targetType": "organisation_application",
+      "targetId": "app-a14425397d77",
+      "summary": "Marked application \"Narmada Care Clinic 1795931253160\" as approved.",
+      "id": "aud-4524954f56",
+      "timestamp": "2026-11-29T05:47:33.179Z"
+    },
+    {
+      "actorId": "usr-498b2e3d7b9f",
+      "actorName": "Dr. Kavita Rao",
+      "actorRole": "customer",
+      "action": "organisation.applied",
+      "targetType": "organisation_application",
+      "targetId": "app-a14425397d77",
+      "summary": "Organisation \"Narmada Care Clinic 1795931253160\" applied for verification (Indore, Madhya Pradesh).",
+      "id": "aud-cc55c8293e",
+      "timestamp": "2026-11-29T05:47:33.165Z"
+    },
+    {
+      "actorId": "user-admin-bootstrap",
+      "actorName": "Platform Admin",
+      "actorRole": "platform_admin",
+      "action": "qr.verified",
+      "targetType": "booking",
+      "targetId": "bk-af1e8b595b79",
+      "summary": "Verified QR token OPD-006 at Arera Colony Main Wing.",
+      "id": "aud-ad1b898f61",
+      "timestamp": "2026-11-29T05:47:33.128Z"
+    },
+    {
+      "actorId": "usr-498b2e3d7b9f",
+      "actorName": "Aarav Sharma",
+      "actorRole": "customer",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-af1e8b595b79",
+      "summary": "Allocated atomic token OPD-006 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-44601ac534",
+      "timestamp": "2026-11-29T05:47:32.971Z"
+    },
+    {
+      "actorId": "usr-498b2e3d7b9f",
+      "actorName": "Aarav Sharma",
+      "actorRole": "customer",
+      "action": "user.registered",
+      "targetType": "user",
+      "targetId": "usr-498b2e3d7b9f",
+      "summary": "New customer account registered (citizen-1795931252807@example.com).",
+      "id": "aud-f513e8adee",
+      "timestamp": "2026-11-29T05:47:32.919Z"
+    },
+    {
+      "actorId": "user-admin-bootstrap",
+      "actorName": "Platform Admin",
+      "actorRole": "platform_admin",
+      "action": "branch.delay_notified",
+      "targetType": "branch",
+      "targetId": "br-apex-bhopal",
+      "summary": "Broadcasted 10-minute delay notice to 1 waiting customer(s) at Arera Colony Main Wing.",
+      "id": "aud-fcd4b76632",
+      "timestamp": "2026-11-29T05:46:28.622Z"
+    },
+    {
+      "actorId": "usr-e674202387e4",
+      "actorName": "Aarav Sharma",
+      "actorRole": "customer",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-aecb021bf463",
+      "summary": "Allocated atomic token OPD-005 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-720aab1fc0",
+      "timestamp": "2026-11-29T05:46:28.564Z"
+    },
+    {
+      "actorId": "walkin",
+      "actorName": "Walk-in Guest 3",
+      "actorRole": "staff_operator",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-624509c60d2e",
+      "summary": "Allocated atomic token OPD-004 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-3fdd4dbf0c",
+      "timestamp": "2026-11-29T05:46:28.544Z"
+    },
+    {
+      "actorId": "walkin",
+      "actorName": "Walk-in Guest 2",
+      "actorRole": "staff_operator",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-772a398d2926",
+      "summary": "Allocated atomic token OPD-003 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-a97dffa486",
+      "timestamp": "2026-11-29T05:46:28.520Z"
+    },
+    {
+      "actorId": "walkin",
+      "actorName": "Walk-in Guest 1",
+      "actorRole": "staff_operator",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-5b47046d97ee",
+      "summary": "Allocated atomic token OPD-002 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-3212e4b93f",
+      "timestamp": "2026-11-29T05:46:28.464Z"
+    },
+    {
+      "actorId": "usr-f81196f9426d",
+      "actorName": "Fallback User",
+      "actorRole": "customer",
+      "action": "user.registered",
+      "targetType": "user",
+      "targetId": "usr-f81196f9426d",
+      "summary": "New customer account registered (fallback-1795931188342@example.com).",
+      "id": "aud-75f23e49f5",
+      "timestamp": "2026-11-29T05:46:28.448Z"
+    },
+    {
+      "actorId": "user-admin-bootstrap",
+      "actorName": "Platform Admin",
+      "actorRole": "platform_admin",
+      "action": "application.approved",
+      "targetType": "organisation_application",
+      "targetId": "app-292f3960712d",
+      "summary": "Marked application \"Narmada Care Clinic 1795931188260\" as approved.",
+      "id": "aud-a1018a8f21",
+      "timestamp": "2026-11-29T05:46:28.325Z"
+    },
+    {
+      "actorId": "usr-e674202387e4",
+      "actorName": "Dr. Kavita Rao",
+      "actorRole": "customer",
+      "action": "organisation.applied",
+      "targetType": "organisation_application",
+      "targetId": "app-292f3960712d",
+      "summary": "Organisation \"Narmada Care Clinic 1795931188260\" applied for verification (Indore, Madhya Pradesh).",
+      "id": "aud-38c670d3f5",
+      "timestamp": "2026-11-29T05:46:28.265Z"
+    },
+    {
+      "actorId": "user-admin-bootstrap",
+      "actorName": "Platform Admin",
+      "actorRole": "platform_admin",
+      "action": "qr.verified",
+      "targetType": "booking",
+      "targetId": "bk-0cb94347210e",
+      "summary": "Verified QR token OPD-001 at Arera Colony Main Wing.",
+      "id": "aud-d08f210667",
+      "timestamp": "2026-11-29T05:46:28.234Z"
+    },
+    {
+      "actorId": "usr-e674202387e4",
+      "actorName": "Aarav Sharma",
+      "actorRole": "customer",
+      "action": "token.generated",
+      "targetType": "booking",
+      "targetId": "bk-0cb94347210e",
+      "summary": "Allocated atomic token OPD-001 at Apex Care Multi-Specialty Hospital — Arera Colony Main Wing",
+      "id": "aud-fd563db883",
+      "timestamp": "2026-11-29T05:46:28.041Z"
+    },
+    {
+      "actorId": "usr-e674202387e4",
+      "actorName": "Aarav Sharma",
+      "actorRole": "customer",
+      "action": "user.registered",
+      "targetType": "user",
+      "targetId": "usr-e674202387e4",
+      "summary": "New customer account registered (citizen-1795931187826@example.com).",
+      "id": "aud-2315606e27",
+      "timestamp": "2026-11-29T05:46:27.936Z"
+    },
     {
       "actorId": "usr-4a79c9cadd6c",
       "actorName": "Fallback User",
@@ -7718,7 +9467,8 @@
     }
   ],
   "tokenCounters": {
-    "br-apex-bhopal:srv-apex-opd:2026-11-28": 8
+    "br-apex-bhopal:srv-apex-opd:2026-11-28": 8,
+    "br-apex-bhopal:srv-apex-opd:2026-11-29": 11
   },
   "languageOverrides": {},
   "systemSettings": {

@@ -1,21 +1,23 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Accessibility,
   ArrowRight,
   CheckCircle2,
   Eye,
   Globe,
+  Keyboard,
   Mic,
   MicOff,
   Sliders,
   Sparkles,
+  Square,
   Type,
   Volume2,
 } from 'lucide-react';
 import { Footer } from '../components/Footer.tsx';
 import { Navbar } from '../components/Navbar.tsx';
-import { useApp } from '../context/AppContext.tsx';
+import { useApp, type FontScale } from '../context/AppContext.tsx';
 import { getLanguageDef, SUPPORTED_LANGUAGES } from '../shared/i18n.ts';
 
 interface SpeechRecognitionEventLike {
@@ -37,11 +39,25 @@ interface SpeechRecognitionLike {
   onend: (() => void) | null;
 }
 
+const SHORTCUTS = [
+  { keys: 'Alt + H', action: 'Go to Home page' },
+  { keys: 'Alt + B', action: 'Open Book a Digital Token' },
+  { keys: 'Alt + D', action: 'Open your Role Dashboard' },
+  { keys: 'Alt + O', action: 'Explore Organisations directory' },
+  { keys: 'Alt + N', action: 'Open Notifications Centre' },
+  { keys: 'Alt + L', action: 'Open Live Reception TV Board' },
+  { keys: 'Alt + A', action: 'Open Accessibility Controls' },
+];
+
 export const AccessibilityPage: React.FC = () => {
-  const { accessibility, updateAccessibility, language, setLanguage, user } = useApp();
+  const { accessibility, updateAccessibility, language, setLanguage, user, speak, stopSpeaking, announce, pushToast } =
+    useApp();
+  const navigate = useNavigate();
+
   const [listening, setListening] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState('');
   const [voiceError, setVoiceError] = useState('');
+  const [voiceNavResult, setVoiceNavResult] = useState('');
 
   const speechSupported =
     typeof window !== 'undefined' &&
@@ -50,10 +66,13 @@ export const AccessibilityPage: React.FC = () => {
         (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
     );
 
-  const handleTestVoice = () => {
+  const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const startVoiceCommand = (mode: 'test' | 'navigate') => {
     setVoiceError('');
+    setVoiceNavResult('');
     if (!speechSupported) {
-      setVoiceError('Browser speech recognition is not supported on this device. You can type directly in the Booking page.');
+      setVoiceError('Browser speech recognition is not supported on this device. Keyboard shortcuts and text booking remain fully available.');
       return;
     }
     const Ctor =
@@ -68,9 +87,46 @@ export const AccessibilityPage: React.FC = () => {
       rec.maxAlternatives = 1;
       setListening(true);
       rec.onresult = (ev) => {
-        const text = ev.results?.[0]?.[0]?.transcript ?? '';
+        const text = (ev.results?.[0]?.[0]?.transcript ?? '').trim();
         setVoiceTranscript(text);
         setListening(false);
+        if (mode === 'navigate' && text) {
+          const lower = text.toLowerCase();
+          let dest: string | null = null;
+          let label = '';
+          if (lower.includes('book') || lower.includes('token') || lower.includes('बुक')) {
+            dest = user ? '/customer/book' : '/login?next=/customer/book';
+            label = 'Book a Token';
+          } else if (lower.includes('dashboard') || lower.includes('डैशबोर्ड')) {
+            dest = user ? '/customer/dashboard' : '/login';
+            label = 'Dashboard';
+          } else if (lower.includes('organisation') || lower.includes('organization') || lower.includes('hospital') || lower.includes('bank') || lower.includes('संस्थान')) {
+            dest = '/organisations';
+            label = 'Explore Organisations';
+          } else if (lower.includes('live') || lower.includes('board') || lower.includes('tv')) {
+            dest = '/live-board';
+            label = 'Live Reception Board';
+          } else if (lower.includes('notification') || lower.includes('alert')) {
+            dest = '/customer/notifications';
+            label = 'Notifications';
+          } else if (lower.includes('home') || lower.includes('होम')) {
+            dest = '/';
+            label = 'Home';
+          }
+
+          if (dest) {
+            const msg = `Navigating to ${label}`;
+            setVoiceNavResult(msg);
+            announce(msg);
+            if (accessibility.ttsEnabled) speak(msg);
+            pushToast({ variant: 'info', title: 'Voice Navigation', message: msg });
+            window.setTimeout(() => navigate(dest!), 450);
+          } else {
+            const fallbackMsg = `Heard "${text}". Try saying "Book token", "Open dashboard", "Explore organisations", "Notifications", or "Live board".`;
+            setVoiceNavResult(fallbackMsg);
+            if (accessibility.ttsEnabled) speak(fallbackMsg);
+          }
+        }
       };
       rec.onerror = (ev) => {
         setVoiceError(`Microphone recognition error: ${ev.error}. Ensure microphone permission is granted.`);
@@ -95,22 +151,88 @@ export const AccessibilityPage: React.FC = () => {
               Inclusive Queue Experience
             </p>
             <h1 className="mt-3 text-3xl sm:text-4xl font-display font-bold tracking-tight text-white">
-              Accessibility, Easy Access Mode &amp; Multilingual Controls
+              Accessibility, Voice Navigation, TTS &amp; 12 Languages
             </h1>
             <p className="mt-4 text-base text-slate-300 max-w-2xl leading-relaxed">
-              SmartQueue is built for every citizen — including senior citizens, first-time digital visitors, and
-              caregivers booking on behalf of family members. Adjust display, language, and voice settings below; your
-              preferences apply immediately across the entire application.
+              SmartQueue is built for every citizen — including senior citizens, visually impaired visitors, and
+              caregivers. Customize font scaling, high-contrast display, voice-guided navigation, text-to-speech,
+              keyboard shortcuts, and native UI language immediately.
             </p>
+            {ttsSupported && (
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    speak(
+                      'Welcome to SmartQueue Accessibility. You can adjust text size up to 125 percent, enable high contrast mode, turn on text to speech for live queue alerts, navigate using voice commands or Alt keyboard shortcuts, and switch across 12 languages.'
+                    )
+                  }
+                  className="ql-neon-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  Read Page Summary Aloud
+                </button>
+                <button
+                  type="button"
+                  onClick={stopSpeaking}
+                  className="ql-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold"
+                >
+                  <Square className="w-3.5 h-3.5" />
+                  Stop Audio
+                </button>
+              </div>
+            )}
           </div>
         </section>
 
         <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-          {/* Display & Reading Controls */}
+          {/* Adjustable Font Size Scale */}
+          <div className="ql-glass rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Type className="w-5 h-5 text-cyan-300" />
+                <div>
+                  <h2 className="text-lg font-display font-bold text-white">Adjustable Font Size</h2>
+                  <p className="text-xs text-slate-300">Scales typography cleanly across all dashboards and live trackers.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {(
+                  [
+                    { id: 'normal', label: 'Normal (100%)' },
+                    { id: 'large', label: 'Large (112%)' },
+                    { id: 'xlarge', label: 'Extra Large (125%)' },
+                  ] as { id: FontScale; label: string }[]
+                ).map((opt) => {
+                  const active = accessibility.fontScale === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        updateAccessibility({ fontScale: opt.id });
+                        announce(`Font size set to ${opt.label}`);
+                      }}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                        active
+                          ? 'ql-neon-btn border-cyan-300/70'
+                          : 'ql-btn-secondary'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Display, Reading & Audio Modes */}
           <div>
             <div className="flex items-center gap-2.5 mb-5">
               <Sliders className="w-5 h-5 text-cyan-300" />
-              <h2 className="text-xl font-display font-bold text-white">Display &amp; Reading Modes</h2>
+              <h2 className="text-xl font-display font-bold text-white">Display, Reading &amp; Audio Modes</h2>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-5">
@@ -119,19 +241,19 @@ export const AccessibilityPage: React.FC = () => {
                   key: 'easyAccessMode' as const,
                   title: 'Easy Access Mode',
                   icon: <Accessibility className="w-5 h-5 text-cyan-300" />,
-                  desc: 'Enlarges interactive buttons, increases spacing around form controls, and simplifies visual density for comfortable touch and mouse navigation.',
+                  desc: 'Enlarges interactive buttons and touch targets (46px+ height) and simplifies density for comfortable navigation.',
                   checked: accessibility.easyAccessMode,
                 },
                 {
-                  key: 'largeText' as const,
-                  title: 'Large Text',
-                  icon: <Type className="w-5 h-5 text-cyan-300" />,
-                  desc: 'Scales root typography up for easier reading of token numbers, counter instructions, and document checklists.',
-                  checked: accessibility.largeText,
+                  key: 'ttsEnabled' as const,
+                  title: 'Text-to-Speech Live Alerts',
+                  icon: <Volume2 className="w-5 h-5 text-cyan-300" />,
+                  desc: 'Automatically reads incoming queue notifications (3 customers ahead, counter assigned, delays) aloud in your chosen language.',
+                  checked: accessibility.ttsEnabled,
                 },
                 {
                   key: 'highContrast' as const,
-                  title: 'High Contrast',
+                  title: 'High Contrast Mode',
                   icon: <Eye className="w-5 h-5 text-cyan-300" />,
                   desc: 'Boosts text-to-background contrast and reinforces borders and keyboard focus outlines across cards and inputs.',
                   checked: accessibility.highContrast,
@@ -140,7 +262,7 @@ export const AccessibilityPage: React.FC = () => {
                   key: 'reducedMotion' as const,
                   title: 'Reduced Motion',
                   icon: <Sparkles className="w-5 h-5 text-violet-300" />,
-                  desc: 'Disables non-essential 3D motion and transitions for comfortable, distraction-free viewing.',
+                  desc: 'Disables non-essential 3D animations and page transitions for calm, distraction-free viewing.',
                   checked: accessibility.reducedMotion,
                 },
               ].map((mode) => (
@@ -156,7 +278,11 @@ export const AccessibilityPage: React.FC = () => {
                         role="switch"
                         aria-checked={mode.checked}
                         aria-label={`${mode.title}: ${mode.checked ? 'On' : 'Off'}`}
-                        onClick={() => updateAccessibility({ [mode.key]: !mode.checked })}
+                        onClick={() => {
+                          const nextVal = !mode.checked;
+                          updateAccessibility({ [mode.key]: nextVal });
+                          announce(`${mode.title} turned ${nextVal ? 'on' : 'off'}`);
+                        }}
                         className={`inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all whitespace-nowrap shrink-0 active:scale-[0.98] ${
                           mode.checked
                             ? 'border-cyan-400/60 bg-[#246BFD]/25 text-white shadow-[0_0_14px_rgba(36,107,253,0.28)]'
@@ -190,11 +316,11 @@ export const AccessibilityPage: React.FC = () => {
             <div className="flex items-center gap-2.5 mb-2">
               <Globe className="w-5 h-5 text-cyan-300" />
               <h2 className="text-xl font-display font-bold text-white">
-                Multilingual Interface (12 Languages)
+                Multilingual Interface (12 Full Native Languages)
               </h2>
             </div>
             <p className="text-sm text-slate-300 mb-5">
-              Select your preferred language. Urdu automatically switches page layout to right-to-left (RTL).
+              Select your preferred language. Every navigation label, booking flow, and voice locale updates immediately; Urdu automatically switches layout to right-to-left (RTL).
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {SUPPORTED_LANGUAGES.map((lang) => {
@@ -204,7 +330,10 @@ export const AccessibilityPage: React.FC = () => {
                     key={lang.code}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setLanguage(lang.code)}
+                    onClick={() => {
+                      setLanguage(lang.code);
+                      announce(`Language switched to ${lang.name}`);
+                    }}
                     className={`p-4 rounded-xl border text-left transition-all active:scale-[0.985] ${
                       active
                         ? 'border-cyan-400/75 bg-[#246BFD]/22 text-white shadow-[0_0_20px_rgba(0,217,255,0.2)]'
@@ -224,82 +353,85 @@ export const AccessibilityPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Voice Booking Check */}
+          {/* Voice-Guided Navigation & Keyboard Shortcuts */}
           <div className="pt-4 border-t border-blue-400/15 grid md:grid-cols-2 gap-8 items-start">
-            <div className="ql-glass rounded-2xl p-6">
+            <div className="ql-glass rounded-2xl p-6 space-y-4">
               <div className="flex items-center gap-2.5">
-                <Volume2 className="w-5 h-5 text-cyan-300" />
-                <h2 className="text-lg font-display font-bold text-white">Voice-Assisted Booking Check</h2>
+                <Mic className="w-5 h-5 text-cyan-300" />
+                <h2 className="text-lg font-display font-bold text-white">Voice-Guided Navigation &amp; Booking</h2>
               </div>
-              <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-                Speak naturally (for example: &ldquo;Book a hospital OPD token in Bhopal tomorrow morning for a senior
-                citizen&rdquo;). SmartQueue extracts your intent and always asks you to review and confirm before any
-                token is created.
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Speak a navigation command like &ldquo;Book token&rdquo;, &ldquo;Open dashboard&rdquo;, &ldquo;Explore
+                organisations&rdquo;, &ldquo;Notifications&rdquo;, or &ldquo;Live board&rdquo; to move hands-free.
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={handleTestVoice}
+                  onClick={() => startVoiceCommand('navigate')}
                   disabled={listening}
-                  className="ql-neon-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap"
+                  className="ql-neon-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap"
                 >
                   {listening ? <MicOff className="w-4 h-4 animate-pulse" /> : <Mic className="w-4 h-4" />}
-                  {listening ? 'Listening...' : 'Test Microphone Recognition'}
+                  {listening ? 'Listening...' : 'Speak Navigation Command'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startVoiceCommand('test')}
+                  disabled={listening}
+                  className="ql-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap"
+                >
+                  Test Mic
                 </button>
                 <Link
                   to={user ? '/customer/book?voice=1' : '/login'}
-                  className="ql-btn-secondary inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap"
+                  className="ql-btn-tertiary inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap"
                 >
                   Open Voice Booking
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
               {!speechSupported && (
-                <p className="mt-3 text-xs text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-lg p-3">
-                  Your current browser does not expose the Web Speech API. You can still type natural-language booking
-                  requests inside the Voice Booking helper on the Book Token page.
+                <p className="text-xs text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-lg p-3">
+                  Your current browser does not expose the Web Speech API. Keyboard shortcuts and text-based smart
+                  booking remain fully supported.
                 </p>
               )}
               {voiceError && (
-                <p className="mt-3 text-xs text-rose-200 bg-rose-500/15 border border-rose-400/35 rounded-lg p-3">{voiceError}</p>
+                <p className="text-xs text-rose-200 bg-rose-500/15 border border-rose-400/35 rounded-lg p-3">{voiceError}</p>
               )}
               {voiceTranscript && (
-                <div className="mt-3 rounded-lg bg-[#0B1225] border border-cyan-400/30 p-3">
+                <div className="rounded-lg bg-[#0B1225] border border-cyan-400/30 p-3">
                   <p className="text-xs font-medium text-cyan-300">Captured Speech</p>
                   <p className="text-sm text-white mt-1 font-medium">&ldquo;{voiceTranscript}&rdquo;</p>
+                  {voiceNavResult && <p className="text-xs text-slate-300 mt-1">{voiceNavResult}</p>}
                 </div>
               )}
             </div>
 
-            <div className="ql-pearl-glass rounded-2xl p-6">
-              <h2 className="text-lg font-display font-bold text-[#0B1225]">
-                Simple 3-Step Guide for Senior Citizens &amp; Caregivers
-              </h2>
-              <ol className="mt-4 space-y-3.5 text-sm text-slate-700">
-                <li className="flex items-start gap-3">
-                  <CheckCircle2 className="w-4 h-4 text-[#246BFD] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-[#0B1225]">1. Choose Location &amp; Place:</strong> Pick your State, District,
-                    City, and Hospital, Bank, or Civic Office.
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle2 className="w-4 h-4 text-[#246BFD] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-[#0B1225]">2. Tick Senior Priority or Family Member:</strong> Caregivers can
-                    save a parent or senior profile and book on their behalf with fair priority interleaving.
-                  </span>
-                </li>
-                <li className="flex items-start gap-3">
-                  <CheckCircle2 className="w-4 h-4 text-[#246BFD] shrink-0 mt-0.5" />
-                  <span>
-                    <strong className="text-[#0B1225]">3. Arrive When Called:</strong> Watch your large-print live token
-                    tracker and show the QR code at reception — no standing in long queues.
-                  </span>
-                </li>
-              </ol>
+            <div className="ql-pearl-glass rounded-2xl p-6 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <Keyboard className="w-5 h-5 text-[#246BFD]" />
+                <h2 className="text-lg font-display font-bold text-[#0B1225]">
+                  Keyboard Navigation Shortcuts
+                </h2>
+              </div>
+              <p className="text-xs text-slate-700">
+                Navigate anywhere in SmartQueue without a mouse. Use <kbd className="font-mono font-bold">Tab</kbd> for
+                high-visibility focus rings and press <kbd className="font-mono font-bold">Skip to main content</kbd> at
+                the top of any page.
+              </p>
+              <div className="divide-y divide-[#0B1225]/12 text-xs">
+                {SHORTCUTS.map((sc) => (
+                  <div key={sc.keys} className="py-2 flex items-center justify-between gap-3">
+                    <span className="text-slate-800 font-medium">{sc.action}</span>
+                    <kbd className="font-mono font-bold px-2 py-0.5 rounded-md bg-white border border-[#0B1225]/20 text-[#1D4ED8] shrink-0">
+                      {sc.keys}
+                    </kbd>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>

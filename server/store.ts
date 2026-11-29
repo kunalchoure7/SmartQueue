@@ -4,12 +4,17 @@ import path from 'node:path';
 import { buildDefaultCountries, haversineKm } from '../src/shared/indiaRegions.ts';
 import type {
   AuditLogItem,
+  BranchHeatmapData,
   BranchItem,
+  CounterActivitySummary,
+  CounterAllocationOption,
+  CounterAllocationSuggestion,
   CounterItem,
   CountryNode,
   CrowdPredictionResult,
   FamilyMember,
   FeedbackRecord,
+  HeatmapHourCell,
   LiveBoardData,
   NotificationItem,
   OperatingHours,
@@ -19,10 +24,12 @@ import type {
   QueueBooking,
   ServiceItem,
   UserAccount,
+  WaitTimePredictionBreakdown,
 } from '../src/shared/types.ts';
 import { getEnvConfig, resolveWritableDataDir } from './env.ts';
 import { sendOptionalEmail, sendOptionalFcmPush, sendOptionalSms } from './notifications.ts';
 import { generateShortCode, hashPassword, signQrVerification } from './security.ts';
+import { broadcastToRoom } from './ws.ts';
 
 export interface StoredUser extends UserAccount {
   passwordHash?: string;
@@ -678,6 +685,8 @@ class QueueLessStore {
       createdAt: new Date().toISOString(),
     };
     this.state.notifications.unshift(notif);
+    // Real-time in-app & browser notification push over WebSocket
+    broadcastToRoom(`user:${userId}`, 'notification:new', notif);
 
     // Fire-and-forget optional external channel dispatches; failures never crash or block queue operations
     if (shouldSendEmail && user?.email) {
@@ -727,14 +736,18 @@ class QueueLessStore {
   }
 
   /**
-   * Computes fair queue ordering applying the organisation's senior citizen priority fairness ratio.
-   * Seniors are interleaved (e.g., 1 senior per N regular tokens) rather than starving regular queue members.
+   * Computes fair unified queue ordering combining online appointments and walk-in/kiosk customers:
+   * 1. Checked-in online appointments & scheduled online tokens are interleaved fairly with walk-ins
+   *    using the organisation's configurable walkInInterleaveRatio (default 2 online per 1 walk-in).
+   * 2. Eligible Senior Citizen Priority tokens are interleaved using seniorRatioPerNormal without
+   *    starving regular customers.
    */
   public getOrderedWaitingQueue(branchId: string, serviceId?: string): QueueBooking[] {
     const branch = this.state.branches.find((b) => b.id === branchId);
     const org = branch ? this.state.organisations.find((o) => o.id === branch.organisationId) : undefined;
-    const ratio = Math.max(1, org?.queueRules.seniorRatioPerNormal ?? 2);
+    const seniorRatio = Math.max(1, org?.queueRules.seniorRatioPerNormal ?? 2);
     const seniorEnabled = org?.queueRules.seniorPriorityEnabled ?? true;
+    const walkInRatio = Math.max(1, org?.queueRules.walkInInterleaveRatio ?? 2);
 
     const waiting = this.state.bookings
       .filter(
@@ -742,13 +755,43 @@ class QueueLessStore {
           b.branchId === branchId &&
           (!serviceId || b.serviceId === serviceId) &&
           (b.status === 'waiting' || b.status === 'checked_in')
-      )
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.tokenSeq - b.tokenSeq);
+      );
 
-    if (!seniorEnabled) return waiting;
+    const sortByArrival = (a: QueueBooking, b: QueueBooking) => {
+      // Checked-in customers who are already physically present get slight tie-break preference within same stream
+      const checkedDiff = (b.status === 'checked_in' ? 1 : 0) - (a.status === 'checked_in' ? 1 : 0);
+      if (checkedDiff !== 0) return checkedDiff;
+      return a.createdAt.localeCompare(b.createdAt) || a.tokenSeq - b.tokenSeq;
+    };
 
-    const seniors = waiting.filter((b) => b.isSeniorPriority);
-    const regulars = waiting.filter((b) => !b.isSeniorPriority);
+    const interleaveOnlineAndWalkIn = (list: QueueBooking[]): QueueBooking[] => {
+      const online = list
+        .filter((b) => b.source !== 'walk_in' && b.source !== 'kiosk')
+        .sort(sortByArrival);
+      const walkIns = list
+        .filter((b) => b.source === 'walk_in' || b.source === 'kiosk')
+        .sort(sortByArrival);
+      if (online.length === 0) return walkIns;
+      if (walkIns.length === 0) return online;
+
+      const merged: QueueBooking[] = [];
+      let oIdx = 0;
+      let wIdx = 0;
+      while (oIdx < online.length || wIdx < walkIns.length) {
+        for (let k = 0; k < walkInRatio && oIdx < online.length; k++) {
+          merged.push(online[oIdx++]);
+        }
+        if (wIdx < walkIns.length) {
+          merged.push(walkIns[wIdx++]);
+        }
+      }
+      return merged;
+    };
+
+    if (!seniorEnabled) return interleaveOnlineAndWalkIn(waiting);
+
+    const seniors = interleaveOnlineAndWalkIn(waiting.filter((b) => b.isSeniorPriority));
+    const regulars = interleaveOnlineAndWalkIn(waiting.filter((b) => !b.isSeniorPriority));
     const ordered: QueueBooking[] = [];
 
     let sIdx = 0;
@@ -757,46 +800,268 @@ class QueueLessStore {
       if (sIdx < seniors.length) {
         ordered.push(seniors[sIdx++]);
       }
-      for (let k = 0; k < ratio && rIdx < regulars.length; k++) {
+      for (let k = 0; k < seniorRatio && rIdx < regulars.length; k++) {
         ordered.push(regulars[rIdx++]);
       }
     }
     return ordered;
   }
 
+  /**
+   * Intelligent counter allocation engine: scores eligible counters for a service based on
+   * active availability, service capability match, current waiting/serving workload, and
+   * historical average service speed.
+   */
+  public suggestOptimalCounter(branchId: string, serviceId: string): CounterAllocationSuggestion {
+    const service = this.state.services.find((s) => s.id === serviceId && s.branchId === branchId);
+    const baselineMinutes = service?.avgDurationMinutes ?? 10;
+
+    const branchCounters = this.state.counters.filter((c) => c.branchId === branchId && c.status !== 'closed');
+    const eligible = branchCounters.filter((c) => c.serviceIds.length === 0 || c.serviceIds.includes(serviceId));
+    const candidates = eligible.length > 0 ? eligible : branchCounters;
+
+    const options: CounterAllocationOption[] = candidates.map((ctr) => {
+      const capabilityMatch = ctr.serviceIds.includes(serviceId) || ctr.serviceIds.length === 0;
+      const waitingAssigned = this.state.bookings.filter(
+        (b) =>
+          b.branchId === branchId &&
+          b.counterId === ctr.id &&
+          (b.status === 'waiting' || b.status === 'checked_in')
+      ).length;
+      const servingBooking = ctr.currentTokenId
+        ? this.state.bookings.find((b) => b.id === ctr.currentTokenId && b.status === 'serving')
+        : undefined;
+      const isServing = Boolean(servingBooking);
+
+      const completedAtCounter = this.state.bookings.filter(
+        (b) => b.counterId === ctr.id && b.status === 'completed' && typeof b.actualServiceMinutes === 'number'
+      );
+      const avgCounterMinutes =
+        completedAtCounter.length >= 2
+          ? Math.round(
+              completedAtCounter.reduce((acc, b) => acc + (b.actualServiceMinutes ?? baselineMinutes), 0) /
+                completedAtCounter.length
+            )
+          : baselineMinutes;
+
+      let remainingCurrent = 0;
+      if (servingBooking?.servingStartedAt) {
+        const elapsed = Math.max(0, (Date.now() - new Date(servingBooking.servingStartedAt).getTime()) / 60000);
+        remainingCurrent = Math.max(1, Math.round(avgCounterMinutes - elapsed));
+      } else if (isServing) {
+        remainingCurrent = Math.max(1, Math.round(avgCounterMinutes * 0.5));
+      }
+
+      const estimatedClearMinutes = remainingCurrent + waitingAssigned * avgCounterMinutes;
+      const reasons: string[] = [];
+      let score = 100;
+
+      if (ctr.status === 'active') {
+        score += 30;
+        reasons.push('Active');
+      } else {
+        score -= 45;
+        reasons.push('Paused');
+      }
+
+      if (capabilityMatch) {
+        score += 20;
+        reasons.push('Service capable');
+      } else {
+        score -= 30;
+        reasons.push('General overflow');
+      }
+
+      if (!isServing) {
+        score += 15;
+        reasons.push('Idle now');
+      } else {
+        reasons.push(`Serving (~${remainingCurrent}m left)`);
+      }
+
+      score -= waitingAssigned * 12;
+      score -= Math.round(estimatedClearMinutes * 0.8);
+      if (avgCounterMinutes < baselineMinutes) {
+        score += Math.min(10, baselineMinutes - avgCounterMinutes);
+        reasons.push(`Fast avg ${avgCounterMinutes}m`);
+      } else {
+        reasons.push(`Avg ${avgCounterMinutes}m/visit`);
+      }
+      reasons.push(`${waitingAssigned} queued`);
+
+      return {
+        counterId: ctr.id,
+        counterName: ctr.name,
+        status: ctr.status,
+        capabilityMatch,
+        waitingAssigned,
+        isServing,
+        avgCounterMinutes,
+        estimatedClearMinutes,
+        score: Math.max(0, Math.round(score)),
+        reason: reasons.join(' · '),
+      };
+    });
+
+    options.sort((a, b) => b.score - a.score || a.estimatedClearMinutes - b.estimatedClearMinutes);
+    const best = options[0];
+
+    return {
+      branchId,
+      serviceId,
+      serviceName: service?.name ?? 'Service',
+      recommendedCounterId: best?.counterId ?? null,
+      recommendedCounterName: best?.counterName ?? 'Auto-assigned Counter',
+      reason: best
+        ? `Best match (${best.reason}) — est. ${best.estimatedClearMinutes} min queue clearance.`
+        : 'No open counters are currently available for this service.',
+      alternatives: options,
+    };
+  }
+
+  /**
+   * Computes exponentially weighted historical service completion average blended smoothly with
+   * configured baseline when sample size is small (Bayesian smoothing).
+   */
+  private computeWeightedServiceDuration(serviceId: string, fallbackMinutes: number): {
+    effectiveMinutes: number;
+    historicalAvgMinutes: number | null;
+    sampleCount: number;
+  } {
+    const completed = this.state.bookings
+      .filter((b) => b.serviceId === serviceId && b.status === 'completed' && typeof b.actualServiceMinutes === 'number')
+      .sort((a, b) => (a.completedAt ?? a.updatedAt).localeCompare(b.completedAt ?? b.updatedAt))
+      .slice(-25);
+
+    if (completed.length === 0) {
+      return { effectiveMinutes: fallbackMinutes, historicalAvgMinutes: null, sampleCount: 0 };
+    }
+
+    // Exponential recency weighting so recent queue speed shifts reflect promptly
+    let weightedSum = 0;
+    let weightTotal = 0;
+    completed.forEach((b, idx) => {
+      const weight = Math.pow(1.15, idx);
+      weightedSum += (b.actualServiceMinutes ?? fallbackMinutes) * weight;
+      weightTotal += weight;
+    });
+    const histAvg = weightedSum / weightTotal;
+    // Blend with prior baseline (weight = 3) so 1-2 noisy samples don't swing wildly
+    const priorWeight = 3;
+    const blended = (histAvg * completed.length + fallbackMinutes * priorWeight) / (completed.length + priorWeight);
+
+    return {
+      effectiveMinutes: Math.max(1, Math.round(blended * 10) / 10),
+      historicalAvgMinutes: Math.round(histAvg * 10) / 10,
+      sampleCount: completed.length,
+    };
+  }
+
   public recalculateBranchQueue(branchId: string): void {
-    const activeCounters = this.state.counters.filter((c) => c.branchId === branchId && c.status === 'active');
+    const branchCounters = this.state.counters.filter((c) => c.branchId === branchId && c.status !== 'closed');
+    const activeCounters = branchCounters.filter((c) => c.status === 'active');
     const services = this.state.services.filter((s) => s.branchId === branchId);
 
     for (const srv of services) {
       const ordered = this.getOrderedWaitingQueue(branchId, srv.id);
-      const srvCounters = activeCounters.filter((c) => c.serviceIds.includes(srv.id));
-      const effectiveCounters = Math.max(1, srvCounters.length);
+      const srvAllCounters = branchCounters.filter((c) => c.serviceIds.length === 0 || c.serviceIds.includes(srv.id));
+      const srvActiveCounters = activeCounters.filter((c) => c.serviceIds.length === 0 || c.serviceIds.includes(srv.id));
 
-      // Historical average from real completed bookings for this service
-      const completed = this.state.bookings.filter(
-        (b) => b.serviceId === srv.id && b.status === 'completed' && typeof b.actualServiceMinutes === 'number'
+      const totalCounters = Math.max(1, srvAllCounters.length);
+      const activeCount = srvActiveCounters.length;
+      const counterAvailabilityRatio = Math.round((activeCount / totalCounters) * 100) / 100;
+
+      const { effectiveMinutes, historicalAvgMinutes, sampleCount } = this.computeWeightedServiceDuration(
+        srv.id,
+        srv.avgDurationMinutes
       );
-      const avgDuration =
-        completed.length >= 3
-          ? Math.round(
-              completed.reduce((acc, b) => acc + (b.actualServiceMinutes ?? srv.avgDurationMinutes), 0) /
-                completed.length
-            )
-          : srv.avgDurationMinutes;
+
+      // Estimate average remaining time across currently busy active counters serving this service
+      const servingDurations: number[] = [];
+      let idleActiveCounters = 0;
+      for (const ctr of srvActiveCounters) {
+        if (!ctr.currentTokenId) {
+          idleActiveCounters += 1;
+        } else {
+          const serving = this.state.bookings.find((b) => b.id === ctr.currentTokenId && b.status === 'serving');
+          if (serving?.servingStartedAt) {
+            const elapsed = Math.max(0, (Date.now() - new Date(serving.servingStartedAt).getTime()) / 60000);
+            servingDurations.push(Math.max(1, effectiveMinutes - elapsed));
+          } else {
+            servingDurations.push(effectiveMinutes * 0.5);
+          }
+        }
+      }
+
+      const avgRemainingServing =
+        idleActiveCounters > 0
+          ? 0
+          : servingDurations.length > 0
+            ? Math.min(...servingDurations)
+            : 0;
+
+      // Penalty multiplier if all service counters are currently paused
+      const effectiveDivisor = activeCount > 0 ? activeCount : 0.6;
+      const confidence: WaitTimePredictionBreakdown['confidence'] =
+        activeCount === 0 ? 'low' : sampleCount >= 5 ? 'high' : 'medium';
 
       ordered.forEach((booking, index) => {
-        const prevPos = booking.queuePosition;
+        const customersAhead = index;
         booking.queuePosition = index + 1;
-        booking.estimatedWaitMinutes = Math.max(1, Math.round(((index + 1) * avgDuration) / effectiveCounters));
-        if (prevPos > 2 && booking.queuePosition <= 2 && booking.userId !== 'walkin') {
-          this.createNotification(
-            booking.userId,
-            'turn_approaching',
-            'Your turn is approaching',
-            `Token ${booking.tokenNumber} at ${booking.branchName} is now #${booking.queuePosition} in line (est. ${booking.estimatedWaitMinutes} min).`,
-            booking.id
-          );
+        booking.customersAhead = customersAhead;
+
+        const baseWait =
+          customersAhead === 0
+            ? Math.max(1, Math.round(avgRemainingServing || (activeCount > 0 ? Math.min(3, effectiveMinutes * 0.35) : effectiveMinutes)))
+            : Math.max(
+                1,
+                Math.round(avgRemainingServing + (customersAhead * effectiveMinutes) / effectiveDivisor)
+              );
+
+        booking.estimatedWaitMinutes = baseWait;
+        booking.waitPrediction = {
+          estimatedMinutes: baseWait,
+          customersAhead,
+          activeCounters: activeCount,
+          totalCounters,
+          counterAvailabilityRatio,
+          avgServiceMinutes: Math.round(effectiveMinutes * 10) / 10,
+          historicalAvgMinutes,
+          historicalSamples: sampleCount,
+          confidence,
+          factorsSummary:
+            activeCount === 0
+              ? `Counters temporarily paused (${totalCounters} configured); estimate includes resume buffer (~${Math.round(effectiveMinutes)} min/visit).`
+              : `${customersAhead} ahead · ${activeCount}/${totalCounters} counter(s) active · ~${Math.round(effectiveMinutes)} min avg (${sampleCount > 0 ? `${sampleCount} completed visits` : 'service baseline'}).`,
+          updatedAt: new Date().toISOString(),
+        };
+
+        if (!booking.notifiedMilestones) booking.notifiedMilestones = [];
+
+        if (booking.userId !== 'walkin') {
+          // Exact "Only 3 customers remaining ahead" automatic notification
+          if (customersAhead === 3 && !booking.notifiedMilestones.includes('three_ahead')) {
+            booking.notifiedMilestones.push('three_ahead');
+            this.createNotification(
+              booking.userId,
+              'three_ahead',
+              'Only 3 customers ahead of you',
+              `Token ${booking.tokenNumber} at ${booking.branchName} has only 3 customers ahead (est. ${booking.estimatedWaitMinutes} min). Please head toward the service area.`,
+              booking.id
+            );
+          }
+
+          // "Your turn is approaching" notification when #1 or #2
+          if (booking.queuePosition <= 2 && !booking.notifiedMilestones.includes('turn_approaching')) {
+            booking.notifiedMilestones.push('turn_approaching');
+            this.createNotification(
+              booking.userId,
+              'turn_approaching',
+              'Your turn is approaching',
+              `Token ${booking.tokenNumber} at ${booking.branchName} is now #${booking.queuePosition} in line (est. ${booking.estimatedWaitMinutes} min).`,
+              booking.id
+            );
+          }
         }
       });
     }
@@ -804,30 +1069,17 @@ class QueueLessStore {
 
   public computeBranchCrowdPrediction(branchId: string): CrowdPredictionResult {
     const branch = this.state.branches.find((b) => b.id === branchId);
-    const activeCounters = this.state.counters.filter((c) => c.branchId === branchId && c.status === 'active').length;
+    const branchCounters = this.state.counters.filter((c) => c.branchId === branchId && c.status !== 'closed');
+    const activeCounters = branchCounters.filter((c) => c.status === 'active').length;
+    const totalCounters = branchCounters.length;
     const waiting = this.state.bookings.filter(
       (b) => b.branchId === branchId && (b.status === 'waiting' || b.status === 'checked_in')
     );
     const completed = this.state.bookings.filter((b) => b.branchId === branchId && b.status === 'completed');
     const services = this.state.services.filter((s) => s.branchId === branchId && s.active);
 
-    if (!branch || (waiting.length === 0 && completed.length < 3)) {
-      return {
-        level: 'insufficient_data',
-        label: 'Insufficient data for reliable prediction',
-        basis: 'insufficient_data',
-        estimatedWaitMinutes: waiting.length > 0 ? waiting[0].estimatedWaitMinutes : null,
-        waitingCount: waiting.length,
-        activeCounters,
-        explanation:
-          waiting.length === 0
-            ? 'No live tokens are waiting and fewer than 3 completed visits exist for historical modeling.'
-            : 'Insufficient historical data for crowd modeling.',
-      };
-    }
-
     const avgServiceMins =
-      completed.length >= 3
+      completed.length >= 2
         ? Math.round(
             completed.reduce((acc, b) => acc + (b.actualServiceMinutes ?? 10), 0) / completed.length
           )
@@ -835,26 +1087,51 @@ class QueueLessStore {
           ? Math.round(services.reduce((acc, s) => acc + s.avgDurationMinutes, 0) / services.length)
           : 10;
 
+    if (!branch || (waiting.length === 0 && completed.length < 2)) {
+      return {
+        level: 'insufficient_data',
+        label: waiting.length === 0 ? 'No Active Wait' : 'Low Crowd',
+        basis: 'insufficient_data',
+        estimatedWaitMinutes: waiting.length > 0 ? waiting[0].estimatedWaitMinutes : 0,
+        waitingCount: waiting.length,
+        activeCounters,
+        totalCounters,
+        avgServiceMinutes: avgServiceMins,
+        historicalSamples: completed.length,
+        confidence: 'low',
+        explanation:
+          waiting.length === 0
+            ? `0 tokens currently waiting across ${activeCounters}/${totalCounters} active counter(s). Ready for immediate check-in.`
+            : 'Building historical model from initial queue visits.',
+      };
+    }
+
     const effectiveCounters = Math.max(1, activeCounters);
-    const estWait = Math.round((waiting.length * avgServiceMins) / effectiveCounters);
+    const estWait =
+      waiting.length === 0
+        ? 0
+        : Math.round((waiting.length * avgServiceMins) / effectiveCounters);
     const loadPerCounter = waiting.length / effectiveCounters;
 
     let level: CrowdPredictionResult['level'] = 'low';
     let label = 'Low Crowd';
-    if (loadPerCounter >= 7 || estWait >= 45) {
+    if (loadPerCounter >= 6 || estWait >= 40) {
       level = 'high';
       label = 'High Crowd';
-    } else if (loadPerCounter >= 3 || estWait >= 20) {
+    } else if (loadPerCounter >= 3 || estWait >= 18) {
       level = 'moderate';
       label = 'Moderate Crowd';
     }
 
     const basis: CrowdPredictionResult['basis'] =
-      completed.length >= 3 && waiting.length > 0
+      completed.length >= 2 && waiting.length > 0
         ? 'live_and_historical'
         : waiting.length > 0
           ? 'live_only'
           : 'historical_only';
+
+    const confidence: CrowdPredictionResult['confidence'] =
+      completed.length >= 5 && activeCounters > 0 ? 'high' : activeCounters > 0 ? 'medium' : 'low';
 
     return {
       level,
@@ -863,9 +1140,140 @@ class QueueLessStore {
       estimatedWaitMinutes: estWait,
       waitingCount: waiting.length,
       activeCounters,
-      explanation: `Calculated from ${waiting.length} waiting token(s) across ${activeCounters} active counter(s) using ${
-        basis === 'live_and_historical' ? 'live queue and historical service durations' : 'live queue load'
+      totalCounters,
+      avgServiceMinutes: avgServiceMins,
+      historicalSamples: completed.length,
+      confidence,
+      explanation: `Calculated from ${waiting.length} waiting token(s) across ${activeCounters}/${totalCounters} active counter(s) using ${
+        basis === 'live_and_historical' ? 'live queue + historical service durations' : 'live queue throughput'
       } (~${avgServiceMins} min/visit).`,
+    };
+  }
+
+  /**
+   * Computes real branch queue activity heatmap across operating hours (08:00–19:00),
+   * live counter activity, average wait time, predicted peak hours, and quieter slot suggestions.
+   */
+  public computeBranchHeatmap(branchId: string): BranchHeatmapData | null {
+    const branch = this.state.branches.find((b) => b.id === branchId);
+    if (!branch) return null;
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const branchBookings = this.state.bookings.filter((b) => b.branchId === branchId && b.status !== 'cancelled');
+    const branchCounters = this.state.counters.filter((c) => c.branchId === branchId);
+    const activeCounters = branchCounters.filter((c) => c.status === 'active').length;
+    const totalCounters = branchCounters.length;
+    const effectiveCapacity = Math.max(1, activeCounters || totalCounters);
+
+    const waitingNow = branchBookings.filter((b) => b.status === 'waiting' || b.status === 'checked_in');
+    const servingNow = branchBookings.filter((b) => b.status === 'serving');
+
+    const extractBookingHour = (b: QueueBooking): number => {
+      const slotMatch = b.timeSlot.match(/^(\d{1,2}):\d{2}/);
+      if (slotMatch) {
+        const parsed = parseInt(slotMatch[1], 10);
+        if (parsed >= 8 && parsed <= 19) return parsed;
+      }
+      const hr = new Date(b.createdAt).getHours();
+      return Math.min(19, Math.max(8, hr));
+    };
+
+    const hourMap = new Map<number, QueueBooking[]>();
+    for (let h = 8; h <= 19; h++) hourMap.set(h, []);
+    for (const b of branchBookings) {
+      const h = extractBookingHour(b);
+      hourMap.get(h)?.push(b);
+    }
+
+    const maxCount = Math.max(1, ...Array.from(hourMap.values()).map((list) => list.length));
+
+    const hourlyCells: HeatmapHourCell[] = [];
+    for (let h = 8; h <= 19; h++) {
+      const list = hourMap.get(h) ?? [];
+      const count = list.length;
+      const waitSamples = list
+        .map((b) => b.actualWaitMinutes ?? b.estimatedWaitMinutes)
+        .filter((v): v is number => typeof v === 'number' && v >= 0);
+      const avgWaitMinutes = waitSamples.length
+        ? Math.round(waitSamples.reduce((acc, v) => acc + v, 0) / waitSamples.length)
+        : 0;
+
+      const loadRatio = count / effectiveCapacity;
+      let trafficLevel: HeatmapHourCell['trafficLevel'] = 'low';
+      if (count >= 4 && (loadRatio >= 3.5 || count >= maxCount * 0.72 || avgWaitMinutes >= 30)) {
+        trafficLevel = 'high';
+      } else if (count >= 2 && (loadRatio >= 1.5 || count >= maxCount * 0.35 || avgWaitMinutes >= 15)) {
+        trafficLevel = 'medium';
+      }
+
+      hourlyCells.push({
+        hour: h,
+        label: `${String(h).padStart(2, '0')}:00`,
+        tokenCount: count,
+        avgWaitMinutes,
+        trafficLevel,
+      });
+    }
+
+    const activeHours = hourlyCells.filter((c) => c.tokenCount > 0);
+    const predictedPeakHours = [...activeHours]
+      .sort((a, b) => b.tokenCount - a.tokenCount || b.avgWaitMinutes - a.avgWaitMinutes)
+      .slice(0, 3)
+      .map((c) => `${c.label} – ${String(c.hour + 1).padStart(2, '0')}:00`);
+
+    const recommendedQuietHours = [...hourlyCells]
+      .filter((c) => c.hour >= 9 && c.hour <= 17 && c.trafficLevel === 'low')
+      .sort((a, b) => a.tokenCount - b.tokenCount || a.avgWaitMinutes - b.avgWaitMinutes)
+      .slice(0, 3)
+      .map((c) => `${c.label} – ${String(c.hour + 1).padStart(2, '0')}:00`);
+
+    const crowd = this.computeBranchCrowdPrediction(branchId);
+
+    const counterActivity: CounterActivitySummary[] = branchCounters.map((ctr) => {
+      const ctrBookings = branchBookings.filter((b) => b.counterId === ctr.id);
+      const servedToday = ctrBookings.filter(
+        (b) => b.status === 'completed' && (b.completedAt ?? b.updatedAt).slice(0, 10) === todayStr
+      ).length;
+      const servedTotal = ctrBookings.filter((b) => b.status === 'completed');
+      const waitingAssigned = ctrBookings.filter((b) => b.status === 'waiting' || b.status === 'checked_in').length;
+      const avgServiceMinutes = servedTotal.length
+        ? Math.round(
+            servedTotal.reduce((acc, b) => acc + (b.actualServiceMinutes ?? 10), 0) / servedTotal.length
+          )
+        : null;
+      const utilizationPercent =
+        ctr.status === 'closed'
+          ? 0
+          : Math.min(100, (ctr.currentTokenId ? 45 : 0) + waitingAssigned * 14 + Math.min(25, servedToday * 5));
+
+      return {
+        counterId: ctr.id,
+        counterName: ctr.name,
+        status: ctr.status,
+        nowServingToken: ctr.currentTokenNumber,
+        waitingAssigned,
+        servedToday,
+        avgServiceMinutes,
+        utilizationPercent,
+      };
+    });
+
+    return {
+      branchId: branch.id,
+      branchName: branch.name,
+      city: branch.city,
+      currentLoad: waitingNow.length,
+      currentlyServingCount: servingNow.length,
+      activeCounters,
+      totalCounters,
+      avgWaitMinutes: crowd.estimatedWaitMinutes ?? 0,
+      crowdLevel: crowd.level,
+      predictedPeakHours,
+      recommendedQuietHours,
+      hourlyCells,
+      counterActivity,
+      totalSamples: branchBookings.length,
+      updatedAt: new Date().toISOString(),
     };
   }
 
@@ -911,6 +1319,19 @@ class QueueLessStore {
       });
 
     const orderedWaiting = this.getOrderedWaitingQueue(branchId);
+    const crowd = this.computeBranchCrowdPrediction(branchId);
+
+    // Strictly anonymized recently completed tokens (zero customer PII)
+    const recentlyCompleted = this.state.bookings
+      .filter((b) => b.branchId === branchId && b.status === 'completed')
+      .sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt))
+      .slice(0, 6)
+      .map((b) => ({
+        tokenNumber: b.tokenNumber,
+        serviceName: b.serviceName,
+        counterName: b.counterName,
+        completedAt: b.completedAt ?? b.updatedAt,
+      }));
 
     return {
       organisation: { id: org.id, name: org.name, category: org.category },
@@ -923,14 +1344,18 @@ class QueueLessStore {
         queuePaused: branch.queuePaused,
       },
       counters,
-      nextTokens: orderedWaiting.slice(0, 8).map((b) => ({
+      nextTokens: orderedWaiting.slice(0, 10).map((b) => ({
         tokenNumber: b.tokenNumber,
         serviceName: b.serviceName,
         counterName: b.counterName,
         isSeniorPriority: b.isSeniorPriority,
         status: b.status,
+        estimatedWaitMinutes: b.estimatedWaitMinutes,
       })),
+      recentlyCompleted,
       waitingTotal: orderedWaiting.length,
+      estimatedWaitMinutes: crowd.estimatedWaitMinutes,
+      crowdLevel: crowd.level,
       updatedAt: new Date().toISOString(),
     };
   }
@@ -1005,9 +1430,10 @@ class QueueLessStore {
         );
       }
       if (!counter) {
-        counter = this.state.counters.find(
-          (c) => c.branchId === branch.id && c.serviceIds.includes(service.id) && c.status === 'active'
-        );
+        const suggestion = this.suggestOptimalCounter(branch.id, service.id);
+        if (suggestion.recommendedCounterId) {
+          counter = this.state.counters.find((c) => c.id === suggestion.recommendedCounterId);
+        }
       }
 
       const priorityAllowed = Boolean(params.isSeniorPriority && org.queueRules.seniorPriorityEnabled && service.priorityEligible);
@@ -1053,6 +1479,8 @@ class QueueLessStore {
         preparedDocuments: params.preparedDocuments ?? [],
         estimatedWaitMinutes: service.avgDurationMinutes,
         queuePosition: 1,
+        customersAhead: 0,
+        notifiedMilestones: ['token_generated'],
         createdAt: now,
         updatedAt: now,
         auditTrail: [
@@ -1060,7 +1488,7 @@ class QueueLessStore {
             at: now,
             actor: params.customerName,
             action: 'booking.created',
-            detail: `Token ${tokenNumber} generated via ${params.source}${priorityAllowed ? ' (Senior Citizen Priority requested)' : ''}.`,
+            detail: `Token ${tokenNumber} generated via ${params.source}${counter ? ` · Smart-allocated to ${counter.name}` : ''}${priorityAllowed ? ' (Senior Citizen Priority requested)' : ''}.`,
           },
         ],
       };
@@ -1071,7 +1499,7 @@ class QueueLessStore {
         params.userId,
         'token_generated',
         `Token ${tokenNumber} Confirmed`,
-        `Your digital queue token for ${service.name} at ${org.name} (${branch.name}) is ready. Current position: #${booking.queuePosition}.`,
+        `Your digital queue token for ${service.name} at ${org.name} (${branch.name}) is ready. Assigned: ${booking.counterName} · Position #${booking.queuePosition} (est. ${booking.estimatedWaitMinutes} min).`,
         booking.id
       );
       this.addAuditLog({
