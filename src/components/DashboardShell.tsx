@@ -84,7 +84,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
         <div className="p-4 border-t border-blue-400/15 space-y-2">
           <Link
-            to="/"
+            to="/home"
             className="ql-btn-tertiary flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-300"
           >
             <Home className="w-4 h-4 text-cyan-300/85" aria-hidden="true" />
@@ -140,7 +140,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             </nav>
             <div className="p-4 border-t border-blue-400/15 space-y-2">
               <Link
-                to="/"
+                to="/home"
                 onClick={() => setSidebarOpen(false)}
                 className="ql-btn-tertiary flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-300"
               >

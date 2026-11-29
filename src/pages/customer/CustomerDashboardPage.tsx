@@ -19,9 +19,11 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { HolographicCard3D } from '../../components/FuturisticVisuals.tsx';
-import { EmptyState, OnboardingBanner, SkeletonDashboard } from '../../components/UiPolish.tsx';
+import { AnimatedMetricValue, CountUpStat, MOTION_EASE, QrRevealCard } from '../../components/MotionPrimitives.tsx';
+import { EmptyState, SkeletonDashboard } from '../../components/UiPolish.tsx';
 import { useApp } from '../../context/AppContext.tsx';
 import { apiFetch, connectQueueSocket } from '../../lib/api.ts';
 import type { CrowdPredictionResult, NotificationItem, QueueBooking } from '../../shared/types.ts';
@@ -160,19 +162,19 @@ export const CustomerDashboardPage: React.FC = () => {
   const unreadNotifs = notifications.filter((n) => !n.read);
 
   return (
-    <CustomerLayout>
+    <CustomerLayout activeStep={1}>
       <div className="space-y-7">
         {/* Welcome Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-300">
-              Customer Command Center
+              Step 1 of 7 · Welcome / Dashboard
             </p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-display font-bold text-white">
               Welcome back, {user?.fullName}
             </h1>
             <p className="mt-1 text-sm text-slate-300">
-              Monitor live queue position, AI waiting-time predictions, QR passes, and instant turn notifications.
+              Find an organisation, select a service, generate your QR token, and track your live queue position in one guided flow.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -193,38 +195,89 @@ export const CustomerDashboardPage: React.FC = () => {
               Voice Booking
             </Link>
             <Link
-              to="/customer/book"
+              to="/customer/discover"
               className="ql-neon-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap"
             >
-              <PlusCircle className="w-4 h-4" />
-              Book Digital Token
+              <Compass className="w-4 h-4" />
+              Find Organisation
             </Link>
           </div>
         </div>
 
-        {/* Onboarding Guide for New Customers */}
-        <OnboardingBanner
-          storageKey="smartqueue_onboard_customer_v1"
-          title="Quick Start Guide for SmartQueue"
-          subtitle="Skip physical waiting rooms in three simple steps."
-          steps={[
-            {
-              label: 'Pick a Quiet Slot',
-              detail: 'Explore approved organisations by region and use live queue heatmaps to pick less crowded hours.',
-              to: '/customer/book',
-            },
-            {
-              label: 'Track & Enable Alerts',
-              detail: 'Watch live customers ahead and turn on browser alerts for 3-ahead and counter-assigned notices.',
-              to: '/customer/notifications',
-            },
-            {
-              label: 'Scan QR & Rate Visit',
-              detail: 'Show your signed QR pass at reception and share quick post-visit feedback when complete.',
-              to: '/customer/feedback',
-            },
-          ]}
-        />
+        {/* Guided Next-Step Action Panel */}
+        <div className="ql-glass-strong ql-hover-lift rounded-2xl border border-cyan-400/30 p-5 sm:p-6">
+          {activeTokens.length === 0 ? (
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div className="space-y-1.5">
+                <p className="text-xs font-mono font-semibold uppercase tracking-wider text-cyan-300">
+                  Ready for Your Next Visit
+                </p>
+                <h2 className="text-lg font-display font-bold text-white">
+                  Start at Step 2 — Choose an Approved Organisation
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+                  Browse hospitals, banks, clinics, and civic centres near you, pick your service, join the live queue or book an appointment, and receive an instant signed QR token.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <Link
+                  to="/customer/discover"
+                  className="ql-neon-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap"
+                >
+                  Step 2: Find Organisation
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/customer/book?stage=service"
+                  className="ql-btn-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap"
+                >
+                  <PlusCircle className="w-4 h-4 text-cyan-300" aria-hidden="true" />
+                  Step 3: Select Service
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div className="space-y-1.5">
+                <p className="text-xs font-mono font-semibold uppercase tracking-wider text-cyan-300">
+                  Active Queue In Progress · Token {activeTokens[0].tokenNumber}
+                </p>
+                <h2 className="text-lg font-display font-bold text-white">
+                  {activeTokens[0].organisationName} — {activeTokens[0].serviceName}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300">
+                  {activeTokens[0].status === 'serving'
+                    ? `Proceed to ${activeTokens[0].counterName} now.`
+                    : `Position #${activeTokens[0].queuePosition} · Est. ${activeTokens[0].estimatedWaitMinutes} min wait at ${activeTokens[0].counterName}.`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setQrModalBooking(activeTokens[0])}
+                  className="ql-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap"
+                >
+                  <QrCode className="w-4 h-4 text-cyan-300" aria-hidden="true" />
+                  Step 5: QR Pass
+                </button>
+                <Link
+                  to={`/customer/track/${activeTokens[0].id}`}
+                  className="ql-neon-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap"
+                >
+                  Step 6: Track Queue
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/customer/notifications"
+                  className="ql-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap"
+                >
+                  <Bell className="w-4 h-4 text-cyan-300" aria-hidden="true" />
+                  Step 7: Alerts{unreadNotifs.length > 0 ? ` (${unreadNotifs.length})` : ''}
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
 
         {loading ? (
           <SkeletonDashboard cards={4} />
@@ -238,33 +291,33 @@ export const CustomerDashboardPage: React.FC = () => {
                   <Ticket className="w-4 h-4 text-[#246BFD]" />
                 </div>
                 <p className="mt-2 text-2xl font-display font-bold font-mono tabular-nums text-[#0B1225]">
-                  {activeTokens.length}
+                  <CountUpStat value={activeTokens.length} />
                 </p>
                 <Link to="/customer/tokens" className="ql-btn-tertiary-pearl mt-2 inline-flex items-center gap-1 px-2 py-1 -ml-2 rounded-md text-xs font-semibold">
                   View live queue &rarr;
                 </Link>
               </HolographicCard3D>
 
-              <HolographicCard3D delay={0.04} className="p-5">
+              <HolographicCard3D delay={0.07} className="p-5">
                 <div className="flex items-center justify-between text-slate-400">
                   <span className="text-xs font-medium">Completed Visits</span>
                   <Clock className="w-4 h-4 text-blue-300" />
                 </div>
                 <p className="mt-2 text-2xl font-display font-bold font-mono tabular-nums text-white">
-                  {completedTokens.length}
+                  <CountUpStat value={completedTokens.length} />
                 </p>
                 <Link to="/customer/history" className="ql-btn-tertiary mt-2 inline-flex items-center gap-1 px-2 py-1 -ml-2 rounded-md text-xs font-semibold">
                   History &amp; receipts &rarr;
                 </Link>
               </HolographicCard3D>
 
-              <HolographicCard3D delay={0.08} className="p-5">
+              <HolographicCard3D delay={0.14} className="p-5">
                 <div className="flex items-center justify-between text-slate-400">
                   <span className="text-xs font-medium">Unread Alerts</span>
                   <Bell className="w-4 h-4 text-violet-300" />
                 </div>
                 <p className="mt-2 text-2xl font-display font-bold font-mono tabular-nums text-white">
-                  {unreadNotifs.length}
+                  <CountUpStat value={unreadNotifs.length} />
                 </p>
                 <Link
                   to="/customer/notifications"
@@ -274,13 +327,13 @@ export const CustomerDashboardPage: React.FC = () => {
                 </Link>
               </HolographicCard3D>
 
-              <HolographicCard3D delay={0.12} className="p-5">
+              <HolographicCard3D delay={0.21} className="p-5">
                 <div className="flex items-center justify-between text-slate-400">
                   <span className="text-xs font-medium">Family Profiles</span>
                   <Users className="w-4 h-4 text-cyan-300" />
                 </div>
                 <p className="mt-2 text-2xl font-display font-bold font-mono tabular-nums text-white">
-                  {familyCount}
+                  <CountUpStat value={familyCount} />
                 </p>
                 <Link to="/customer/family" className="ql-btn-tertiary mt-2 inline-flex items-center gap-1 px-2 py-1 -ml-2 rounded-md text-xs font-semibold">
                   Manage family &rarr;
@@ -315,7 +368,7 @@ export const CustomerDashboardPage: React.FC = () => {
                         return (
                           <div
                             key={tok.id}
-                            className="rounded-2xl bg-[#0B1225]/90 border border-blue-400/25 p-5 space-y-4"
+                            className="rounded-2xl bg-[#0B1225]/90 border border-blue-400/25 p-5 space-y-4 ql-hover-lift"
                           >
                             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                               <div className="min-w-0">
@@ -342,19 +395,19 @@ export const CustomerDashboardPage: React.FC = () => {
                                 <div className="rounded-xl bg-[#070B18]/85 border border-cyan-400/30 px-3 py-2 text-center">
                                   <div className="text-[10px] uppercase text-slate-400">Position</div>
                                   <div className="font-mono font-bold text-base tabular-nums text-cyan-300">
-                                    {tok.status === 'serving' ? 'NOW' : `#${tok.queuePosition}`}
+                                    <AnimatedMetricValue value={tok.status === 'serving' ? 'NOW' : `#${tok.queuePosition}`} />
                                   </div>
                                 </div>
                                 <div className="rounded-xl bg-[#070B18]/85 border border-white/10 px-3 py-2 text-center">
                                   <div className="text-[10px] uppercase text-slate-400">Ahead</div>
                                   <div className="font-mono font-bold text-base tabular-nums text-white">
-                                    {tok.status === 'serving' ? 0 : ahead}
+                                    <AnimatedMetricValue value={tok.status === 'serving' ? 0 : ahead} />
                                   </div>
                                 </div>
                                 <div className="rounded-xl bg-[#070B18]/85 border border-white/10 px-3 py-2 text-center">
                                   <div className="text-[10px] uppercase text-slate-400">AI Est.</div>
                                   <div className="font-mono font-bold text-base tabular-nums text-white">
-                                    {tok.status === 'serving' ? '0m' : `${tok.estimatedWaitMinutes}m`}
+                                    <AnimatedMetricValue value={tok.status === 'serving' ? '0m' : `${tok.estimatedWaitMinutes}m`} />
                                   </div>
                                 </div>
                               </div>
@@ -474,7 +527,7 @@ export const CustomerDashboardPage: React.FC = () => {
 
               {/* Right Column: Notification Centre & Faster Branch Suggestions */}
               <div className="space-y-6">
-                <div className="ql-glass rounded-2xl p-5 space-y-4">
+                <div className="ql-glass ql-hover-lift rounded-2xl p-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-display font-bold text-white flex items-center gap-2">
                       <BellRing className="w-4 h-4 text-[#00D9FF]" />
@@ -568,63 +621,76 @@ export const CustomerDashboardPage: React.FC = () => {
       </div>
 
       {/* Inline QR Check-in Pass Modal */}
-      {qrModalBooking && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="QR Check-in Pass"
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <div className="ql-glass-strong rounded-3xl max-w-sm w-full p-6 text-center space-y-4 border border-cyan-400/40 relative">
-            <button
-              type="button"
-              onClick={() => setQrModalBooking(null)}
-              className="ql-icon-btn absolute top-4 right-4"
-              aria-label="Close QR pass"
+      <AnimatePresence>
+        {qrModalBooking && (
+          <motion.div
+            key="qr-pass-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="QR Check-in Pass"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: MOTION_EASE }}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.26, ease: MOTION_EASE }}
+              className="ql-glass-strong rounded-3xl max-w-sm w-full p-6 text-center space-y-4 border border-cyan-400/40 relative"
             >
-              <X className="w-4 h-4" />
-            </button>
-            <div>
-              <p className="text-xs font-mono uppercase tracking-widest text-cyan-300">Signed Reception QR Pass</p>
-              <h3 className="mt-1 text-3xl font-display font-extrabold font-mono tabular-nums text-white">
-                {qrModalBooking.tokenNumber}
-              </h3>
-              <p className="text-xs text-slate-300 mt-1">
-                {qrModalBooking.organisationName} — {qrModalBooking.branchName}
-              </p>
-            </div>
-            {qrModalBooking.qrDataUrl && (
-              <div className="mx-auto bg-[#F2F6FF] p-4 rounded-2xl inline-block shadow-[0_0_24px_rgba(0,217,255,0.25)]">
-                <img
-                  src={qrModalBooking.qrDataUrl}
-                  alt={`QR Check-in Code for ${qrModalBooking.tokenNumber}`}
-                  className="w-48 h-48"
-                />
-                <p className="mt-2 font-mono font-bold text-xs text-[#0B1225]">{qrModalBooking.bookingCode}</p>
-              </div>
-            )}
-            <p className="text-xs text-slate-300">
-              Assigned Counter: <strong className="text-white">{qrModalBooking.counterName}</strong>
-            </p>
-            <div className="flex gap-2 justify-center">
-              <Link
-                to={`/customer/track/${qrModalBooking.id}`}
-                onClick={() => setQrModalBooking(null)}
-                className="ql-neon-btn px-4 py-2 rounded-xl text-xs font-semibold"
-              >
-                Open Full Live Tracker
-              </Link>
               <button
                 type="button"
                 onClick={() => setQrModalBooking(null)}
-                className="ql-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold"
+                className="ql-icon-btn absolute top-4 right-4"
+                aria-label="Close QR pass"
               >
-                Close
+                <X className="w-4 h-4" />
               </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <div>
+                <p className="text-xs font-mono uppercase tracking-widest text-cyan-300">Signed Reception QR Pass</p>
+                <h3 className="mt-1 text-3xl font-display font-extrabold font-mono tabular-nums text-white">
+                  {qrModalBooking.tokenNumber}
+                </h3>
+                <p className="text-xs text-slate-300 mt-1">
+                  {qrModalBooking.organisationName} — {qrModalBooking.branchName}
+                </p>
+              </div>
+              {qrModalBooking.qrDataUrl && (
+                <QrRevealCard className="mx-auto bg-[#F2F6FF] p-4 rounded-2xl inline-block shadow-[0_0_24px_rgba(0,217,255,0.25)]">
+                  <img
+                    src={qrModalBooking.qrDataUrl}
+                    alt={`QR Check-in Code for ${qrModalBooking.tokenNumber}`}
+                    className="w-48 h-48"
+                  />
+                  <p className="mt-2 font-mono font-bold text-xs text-[#0B1225]">{qrModalBooking.bookingCode}</p>
+                </QrRevealCard>
+              )}
+              <p className="text-xs text-slate-300">
+                Assigned Counter: <strong className="text-white">{qrModalBooking.counterName}</strong>
+              </p>
+              <div className="flex gap-2 justify-center">
+                <Link
+                  to={`/customer/track/${qrModalBooking.id}`}
+                  onClick={() => setQrModalBooking(null)}
+                  className="ql-neon-btn px-4 py-2 rounded-xl text-xs font-semibold"
+                >
+                  Open Full Live Tracker
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setQrModalBooking(null)}
+                  className="ql-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Inline Reschedule Modal */}
       {rescheduleTarget && (

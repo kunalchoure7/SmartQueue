@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  Bell,
   Brain,
   Calendar,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { QueueProgress3DBar } from '../../components/FuturisticVisuals.tsx';
+import { AnimatedMetricValue, QrRevealCard } from '../../components/MotionPrimitives.tsx';
 import { SkeletonCard } from '../../components/UiPolish.tsx';
 import { apiFetch, connectQueueSocket } from '../../lib/api.ts';
 import type { CrowdPredictionResult, QueueBooking } from '../../shared/types.ts';
@@ -120,17 +122,29 @@ export const TrackTokenPage: React.FC = () => {
   const isActionable = b && ['waiting', 'checked_in'].includes(b.status);
 
   return (
-    <CustomerLayout>
+    <CustomerLayout activeStep={6}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to="/customer/tokens"
-            className="ql-btn-tertiary inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Active Tokens
-          </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/customer/tokens"
+              className="ql-btn-tertiary inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Step 5: Tokens &amp; QR
+            </Link>
+            <span className="text-xs font-mono font-semibold text-cyan-300">
+              Step 6 of 7 · Live Queue Tracker
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/customer/notifications"
+              className="ql-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+            >
+              <Bell className="w-3.5 h-3.5 text-cyan-300" />
+              Step 7: Turn Alerts
+            </Link>
             {b && (
               <Link
                 to={`/live-board/${b.branchId}`}
@@ -197,32 +211,38 @@ export const TrackTokenPage: React.FC = () => {
                     <div className="rounded-xl bg-[#0B1225]/90 border border-blue-400/20 p-2.5 sm:p-3.5">
                       <p className="text-[11px] text-slate-400">Now Serving</p>
                       <p className="mt-1 text-base sm:text-lg font-mono font-bold tabular-nums text-white truncate">
-                        {data.nowServing || '—'}
+                        <AnimatedMetricValue value={data.nowServing || '—'} />
                       </p>
                     </div>
                     <div className="rounded-xl bg-[#0B1225]/90 border border-cyan-400/30 p-2.5 sm:p-3.5">
                       <p className="text-[11px] text-slate-400">Your Position</p>
                       <p className="mt-1 text-base sm:text-lg font-mono font-bold tabular-nums text-cyan-300">
-                        {b.status === 'serving' ? 'NOW' : b.queuePosition > 0 ? `#${b.queuePosition}` : '—'}
+                        <AnimatedMetricValue
+                          value={b.status === 'serving' ? 'NOW' : b.queuePosition > 0 ? `#${b.queuePosition}` : '—'}
+                        />
                       </p>
                     </div>
                     <div className="rounded-xl bg-[#0B1225]/90 border border-blue-400/20 p-2.5 sm:p-3.5">
                       <p className="text-[11px] text-slate-400">Ahead of You</p>
                       <p className="mt-1 text-base sm:text-lg font-mono font-bold tabular-nums text-white">
-                        {b.status === 'serving' ? '0' : b.customersAhead ?? Math.max(0, b.queuePosition - 1)}
+                        <AnimatedMetricValue
+                          value={b.status === 'serving' ? '0' : b.customersAhead ?? Math.max(0, b.queuePosition - 1)}
+                        />
                       </p>
                     </div>
                     <div className="rounded-xl bg-[#0B1225]/90 border border-blue-400/20 p-2.5 sm:p-3.5">
                       <p className="text-[11px] text-slate-400">AI Est. Wait</p>
                       <p className="mt-1 text-base sm:text-lg font-mono font-bold tabular-nums text-white">
-                        {b.status === 'serving' ? '0m' : `${b.estimatedWaitMinutes}m`}
+                        <AnimatedMetricValue
+                          value={b.status === 'serving' ? '0m' : `${b.estimatedWaitMinutes}m`}
+                        />
                       </p>
                     </div>
                   </div>
                 </div>
 
                 {/* Pearl White Quiet-Zone QR Pass */}
-                <div className="flex flex-col items-center bg-[#F2F6FF] text-[#0B1225] border border-white/80 rounded-2xl p-4 shadow-[0_0_28px_rgba(0,217,255,0.22)]">
+                <QrRevealCard className="flex flex-col items-center bg-[#F2F6FF] text-[#0B1225] border border-white/80 rounded-2xl p-4 shadow-[0_0_28px_rgba(0,217,255,0.22)]">
                   <img
                     src={data.qrDataUrl}
                     alt={`QR Check-in Code for ${b.tokenNumber}`}
@@ -232,7 +252,7 @@ export const TrackTokenPage: React.FC = () => {
                   <p className="text-[11px] text-slate-600 text-center mt-0.5">
                     Show this signed QR code at reception for instant verification
                   </p>
-                </div>
+                </QrRevealCard>
               </div>
 
               <div className="pt-4 border-t border-blue-400/15 relative z-10">

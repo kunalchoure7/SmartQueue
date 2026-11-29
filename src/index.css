@@ -190,8 +190,10 @@
    Smooth 180ms hover/active/focus/disabled states across all portals
    ========================================================================== */
 
-/* 1. Primary Button — Electric Blue 3D elevated CTA with subtle neon blue glow */
+/* 1. Primary Button — Electric Blue 3D elevated CTA with luminous hover sheen & scale */
 .ql-neon-btn {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, #246BFD 0%, #1B54DC 58%, #0EA5E9 100%);
   color: #F2F6FF;
   border: 1px solid rgba(125, 211, 252, 0.36);
@@ -200,24 +202,43 @@
     0 2px 6px rgba(4, 9, 24, 0.45),
     inset 0 1px 0 rgba(242, 246, 255, 0.42);
   transition:
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 180ms ease,
-    border-color 180ms ease;
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 200ms ease,
+    border-color 200ms ease;
+}
+
+.ql-neon-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(242, 246, 255, 0.28) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
 }
 
 .ql-neon-btn:hover:not(:disabled) {
-  transform: translateY(-1.5px);
-  border-color: rgba(0, 217, 255, 0.75);
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(0, 217, 255, 0.85);
   box-shadow:
-    0 14px 32px -8px rgba(0, 217, 255, 0.48),
-    0 10px 22px -8px rgba(36, 107, 253, 0.78),
-    inset 0 1px 0 rgba(242, 246, 255, 0.55);
-  filter: brightness(1.07);
+    0 16px 34px -8px rgba(0, 217, 255, 0.56),
+    0 10px 24px -8px rgba(36, 107, 253, 0.82),
+    inset 0 1px 0 rgba(242, 246, 255, 0.65);
+  filter: brightness(1.08);
+}
+
+.ql-neon-btn:hover:not(:disabled)::after {
+  transform: translateX(120%);
 }
 
 .ql-neon-btn:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.98);
+  transform: translateY(0.5px) scale(0.965);
   box-shadow:
     0 4px 12px -4px rgba(36, 107, 253, 0.65),
     inset 0 1px 3px rgba(7, 11, 24, 0.35);
@@ -239,25 +260,25 @@
     inset 0 1px 0 rgba(242, 246, 255, 0.18),
     0 6px 16px -10px rgba(0, 0, 0, 0.55);
   transition:
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 180ms ease;
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms ease;
 }
 
 .ql-btn-secondary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  background: linear-gradient(155deg, rgba(242, 246, 255, 0.2) 0%, rgba(36, 107, 253, 0.24) 100%);
-  border-color: rgba(0, 217, 255, 0.65);
+  transform: translateY(-2px) scale(1.025);
+  background: linear-gradient(155deg, rgba(242, 246, 255, 0.22) 0%, rgba(36, 107, 253, 0.28) 100%);
+  border-color: rgba(0, 217, 255, 0.75);
   box-shadow:
-    inset 0 1px 0 rgba(242, 246, 255, 0.3),
-    0 10px 24px -10px rgba(0, 217, 255, 0.36);
+    inset 0 1px 0 rgba(242, 246, 255, 0.34),
+    0 12px 26px -10px rgba(0, 217, 255, 0.44);
   color: #FFFFFF;
 }
 
 .ql-btn-secondary:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.98);
+  transform: translateY(0.5px) scale(0.97);
 }
 
 .ql-btn-secondary:disabled {
@@ -452,9 +473,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.15rem;
+  padding: 0.35rem 0.2rem;
   color: #CBD5E1;
-  transition: color 180ms ease;
+  transition: color 200ms ease, transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ql-nav-link::after {
@@ -467,18 +488,20 @@
   border-radius: 9999px;
   background: linear-gradient(90deg, #246BFD, #00D9FF);
   transform: scaleX(0);
-  transform-origin: center;
+  transform-origin: left center;
   opacity: 0;
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease;
 }
 
 .ql-nav-link:hover {
-  color: #F2F6FF;
+  color: #FFFFFF;
+  transform: translateY(-1.5px);
 }
 
 .ql-nav-link:hover::after {
-  transform: scaleX(0.65);
-  opacity: 0.7;
+  transform: scaleX(1);
+  opacity: 0.9;
+  box-shadow: 0 0 10px rgba(0, 217, 255, 0.6);
 }
 
 .ql-nav-link-active {
@@ -489,7 +512,7 @@
 .ql-nav-link-active::after {
   transform: scaleX(1);
   opacity: 1;
-  box-shadow: 0 0 12px rgba(0, 217, 255, 0.75);
+  box-shadow: 0 0 12px rgba(0, 217, 255, 0.8);
 }
 
 /* ==========================================================================
@@ -556,10 +579,48 @@ select.ql-input {
   perspective: 1100px;
 }
 
-/* Informational 3D glass card — calm, non-clickable, zero fake hover elevation */
+/* Glass cards with smooth hover elevation & luminous border feedback */
 .ql-card-3d,
 .ql-pearl-card-3d {
-  cursor: default;
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ql-card-3d:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 217, 255, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 246, 255, 0.24),
+    0 22px 44px -18px rgba(0, 0, 0, 0.76),
+    0 0 26px -10px rgba(0, 217, 255, 0.32);
+}
+
+.ql-pearl-card-3d:hover {
+  transform: translateY(-3px);
+  border-color: rgba(36, 107, 253, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 24px 46px -18px rgba(4, 9, 24, 0.68),
+    0 0 30px -10px rgba(0, 217, 255, 0.42);
+}
+
+/* Reusable smooth elevation hover for login cards, token cards, notification panels & feature blocks */
+.ql-hover-lift {
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ql-hover-lift:hover {
+  transform: translateY(-4px);
+  border-color: rgba(0, 217, 255, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 246, 255, 0.24),
+    0 24px 48px -18px rgba(0, 0, 0, 0.8),
+    0 0 30px -10px rgba(0, 217, 255, 0.36);
 }
 
 /* Truly clickable dark glass card */
@@ -567,22 +628,22 @@ select.ql-input {
   cursor: pointer;
   transform-style: preserve-3d;
   transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms ease,
-    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ql-card-interactive:hover {
-  transform: translateY(-3px);
-  border-color: rgba(0, 217, 255, 0.58);
+  transform: translateY(-5px) scale(1.012);
+  border-color: rgba(0, 217, 255, 0.68);
   box-shadow:
-    inset 0 1px 0 rgba(242, 246, 255, 0.28),
-    0 22px 44px -18px rgba(0, 0, 0, 0.78),
-    0 0 28px -10px rgba(0, 217, 255, 0.36);
+    inset 0 1px 0 rgba(242, 246, 255, 0.3),
+    0 26px 50px -18px rgba(0, 0, 0, 0.82),
+    0 0 34px -8px rgba(0, 217, 255, 0.44);
 }
 
 .ql-card-interactive:active {
-  transform: translateY(-0.5px) scale(0.99);
+  transform: translateY(-1px) scale(0.985);
 }
 
 /* Truly clickable Pearl White glass card */
@@ -590,22 +651,22 @@ select.ql-input {
   cursor: pointer;
   transform-style: preserve-3d;
   transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms ease,
-    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease,
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ql-pearl-card-interactive:hover {
-  transform: translateY(-3px);
-  border-color: rgba(36, 107, 253, 0.65);
+  transform: translateY(-5px) scale(1.012);
+  border-color: rgba(36, 107, 253, 0.72);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
-    0 24px 48px -18px rgba(4, 9, 24, 0.7),
-    0 0 32px -10px rgba(0, 217, 255, 0.44);
+    0 28px 52px -18px rgba(4, 9, 24, 0.74),
+    0 0 36px -8px rgba(0, 217, 255, 0.52);
 }
 
 .ql-pearl-card-interactive:active {
-  transform: translateY(-0.5px) scale(0.99);
+  transform: translateY(-1px) scale(0.985);
 }
 
 @keyframes ql-orbit-slow {
@@ -670,6 +731,32 @@ select.ql-input {
   }
 }
 
+@keyframes ql-token-called-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 217, 255, 0.55), 0 0 36px rgba(36, 107, 253, 0.55);
+  }
+  60% {
+    box-shadow: 0 0 0 8px rgba(0, 217, 255, 0), 0 0 42px rgba(0, 217, 255, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 217, 255, 0), 0 0 32px rgba(36, 107, 253, 0.4);
+  }
+}
+
+.ql-token-called {
+  animation: ql-token-called-glow 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ql-dash-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.ql-dash-flow {
+  animation: ql-dash-flow 2.8s linear infinite;
+}
+
 /* ==========================================================================
    ACCESSIBILITY, FONT SCALING & EASY ACCESS MODES
    ========================================================================== */
@@ -715,6 +802,55 @@ html.ql-high-contrast .ql-pearl-glass *,
 html.ql-high-contrast .text-slate-400,
 html.ql-high-contrast .text-slate-300 {
   color: #F2F6FF !important;
+}
+
+@keyframes ql-float-gentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.ql-float-gentle {
+  animation: ql-float-gentle 4.2s ease-in-out infinite;
+}
+
+@keyframes ql-scan-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(340%);
+    opacity: 0;
+  }
+}
+
+.ql-scan-sweep {
+  animation: ql-scan-sweep 1.8s ease-in-out infinite;
+}
+
+@keyframes ql-tap-ripple {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.ql-tap-ripple {
+  animation: ql-tap-ripple 0.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 html.ql-reduced-motion *,

@@ -657,10 +657,10 @@ export const HolographicCard3D: React.FC<{
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.32, delay, ease: [0.16, 1, 0.3, 1] }}
+      initial={{ opacity: 0, y: 26, scale: 0.96 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.48, delay, ease: [0.16, 1, 0.3, 1] }}
       className={`${surfaceClass} rounded-2xl ${className}`}
     >
       {children}
@@ -700,7 +700,13 @@ export const IndiaNetworkMapVisual: React.FC = () => {
   ];
 
   return (
-    <div className="relative rounded-2xl ql-glass p-5 overflow-hidden">
+    <motion.div
+      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.16 }}
+      transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+      className="relative rounded-2xl ql-glass p-5 overflow-hidden"
+    >
       <div className="flex items-center justify-between text-xs text-slate-300 mb-3">
         <span className="font-semibold text-white">Pan-India Regional Queue Mesh</span>
         <span className="font-mono text-cyan-300 tabular-nums">28 States · 8 UTs</span>
@@ -743,6 +749,7 @@ export const IndiaNetworkMapVisual: React.FC = () => {
             stroke="url(#qlLinkGrad)"
             strokeWidth="1.4"
             strokeDasharray="4 4"
+            className="ql-dash-flow"
           />
         ))}
 
@@ -768,7 +775,7 @@ export const IndiaNetworkMapVisual: React.FC = () => {
       <p className="mt-2 text-xs text-slate-400">
         Cascading region hierarchy: Country → State / Union Territory → District → City → Locality
       </p>
-    </div>
+    </motion.div>
   );
 };
 

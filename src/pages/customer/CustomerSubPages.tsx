@@ -14,7 +14,9 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
+import { MOTION_EASE, QrRevealCard } from '../../components/MotionPrimitives.tsx';
 import { EmptyState, SkeletonCard, SkeletonTable } from '../../components/UiPolish.tsx';
 import { useApp } from '../../context/AppContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
@@ -46,12 +48,15 @@ export const ActiveTokensPage: React.FC = () => {
   }, [load]);
 
   return (
-    <CustomerLayout>
+    <CustomerLayout activeStep={5}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-display font-bold text-white">Active Queue Tokens</h1>
-            <p className="text-sm text-slate-300 mt-1">All currently active tokens waiting, checked in, or serving.</p>
+            <p className="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-300">
+              Step 5 of 7 · Generated Tokens &amp; QR Codes
+            </p>
+            <h1 className="text-2xl font-display font-bold text-white mt-0.5">Active Queue Tokens</h1>
+            <p className="text-sm text-slate-300 mt-1">Your generated digital tokens and signed QR codes ready for reception check-in or Step 6 live tracking.</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -86,8 +91,14 @@ export const ActiveTokensPage: React.FC = () => {
           />
         ) : (
           <div className="grid md:grid-cols-2 gap-5">
-            {bookings.map((b) => (
-              <div key={b.id} className="ql-glass rounded-2xl p-5 flex flex-col justify-between gap-4">
+            {bookings.map((b, idx) => (
+              <motion.div
+                key={b.id}
+                initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.44, delay: idx * 0.08, ease: MOTION_EASE }}
+                className="ql-glass ql-hover-lift rounded-2xl p-5 flex flex-col justify-between gap-4"
+              >
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-2xl font-display font-extrabold font-mono tabular-nums text-cyan-300">
@@ -104,13 +115,13 @@ export const ActiveTokensPage: React.FC = () => {
                     </p>
                   </div>
                   {b.qrDataUrl && (
-                    <div className="p-1.5 rounded-lg bg-white shrink-0">
+                    <QrRevealCard className="p-1.5 rounded-lg bg-white shrink-0">
                       <img
                         src={b.qrDataUrl}
                         alt={`QR for ${b.tokenNumber}`}
                         className="w-18 h-18"
                       />
-                    </div>
+                    </QrRevealCard>
                   )}
                 </div>
 
@@ -126,7 +137,7 @@ export const ActiveTokensPage: React.FC = () => {
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         )}
@@ -333,11 +344,14 @@ export const NotificationsPage: React.FC = () => {
   };
 
   return (
-    <CustomerLayout>
+    <CustomerLayout activeStep={7}>
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-display font-bold text-white">Notifications &amp; Alert Preferences</h1>
+            <p className="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-300">
+              Step 7 of 7 · Turn Alerts &amp; Notifications
+            </p>
+            <h1 className="text-2xl font-display font-bold text-white mt-0.5">Notifications &amp; Alert Preferences</h1>
             <p className="text-sm text-slate-300 mt-1">
               Automatic alerts fire for token generated, only 3 customers ahead, turn approaching, counter assigned, queue
               delays, reschedules, and cancellations.
@@ -451,10 +465,13 @@ export const NotificationsPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            items.map((n) => (
-              <div
+            items.map((n, idx) => (
+              <motion.div
                 key={n.id}
-                className={`p-4 flex items-start justify-between gap-4 ${n.read ? '' : 'bg-blue-500/10'}`}
+                initial={{ opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.25, delay: Math.min(idx * 0.035, 0.25), ease: MOTION_EASE }}
+                className={`p-4 flex items-start justify-between gap-4 transition-colors ${n.read ? '' : 'bg-blue-500/10'}`}
               >
                 <div>
                   <p className="text-sm font-semibold text-white">{n.title}</p>
@@ -472,7 +489,7 @@ export const NotificationsPage: React.FC = () => {
                     Open Token →
                   </Link>
                 )}
-              </div>
+              </motion.div>
             ))
           )}
         </div>

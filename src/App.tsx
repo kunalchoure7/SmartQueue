@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { AskQueueLessWidget } from './components/AskQueueLessWidget.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { MOTION_EASE, MotionPreferencesBridge } from './components/MotionPrimitives.tsx';
 import { ToastViewport } from './components/UiPolish.tsx';
 import { AppProvider, useApp } from './context/AppContext.tsx';
 import { AccessibilityPage } from './pages/AccessibilityPage.tsx';
@@ -101,12 +103,26 @@ const GlobalAccessibilityAndToasts: React.FC = () => {
   );
 };
 
-const PageTransitionShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const AnimatedRoutes: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [location.pathname]);
+
   return (
-    <div key={location.pathname} id="main-content" className="ql-page-enter">
-      {children}
-    </div>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={location.pathname}
+        id="main-content"
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -12 }}
+        transition={{ duration: 0.28, ease: MOTION_EASE }}
+      >
+        <Routes location={location}>{children}</Routes>
+      </motion.div>
+    </AnimatePresence>
   );
 };
 
@@ -144,8 +160,34 @@ const ProtectedRoute: React.FC<{ allowedRoles?: UserRole[]; children: React.Reac
   return <>{children}</>;
 };
 
+const RootEntryRoute: React.FC = () => {
+  const { user, authLoading } = useApp();
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#070B18] text-sm text-slate-300">
+        Loading SmartQueue...
+      </div>
+    );
+  }
+
+  if (user) {
+    const dest =
+      user.role === 'platform_admin'
+        ? '/admin/dashboard'
+        : user.role === 'organisation_owner' || user.role === 'organisation_admin'
+          ? '/organisation/dashboard'
+          : user.role === 'staff_operator'
+            ? '/staff/dashboard'
+            : '/customer/dashboard';
+    return <Navigate to={dest} replace />;
+  }
+
+  return <LoginPage entryMode />;
+};
+
 const CustomerDiscoverRoute: React.FC = () => (
-  <CustomerLayout>
+  <CustomerLayout activeStep={2}>
     <OrganisationsPage embedded />
   </CustomerLayout>
 );
@@ -154,12 +196,13 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AppProvider>
+        <MotionPreferencesBridge>
         <BrowserRouter>
           <GlobalAccessibilityAndToasts />
-          <PageTransitionShell>
-          <Routes>
-            {/* Public Marketing & Discovery Routes */}
-            <Route path="/" element={<LandingPage />} />
+          <AnimatedRoutes>
+            {/* Login-First Root Entry + Public Overview & Discovery Routes */}
+            <Route path="/" element={<RootEntryRoute />} />
+            <Route path="/home" element={<LandingPage />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/features" element={<FeaturesPage />} />
             <Route path="/organisations" element={<OrganisationsPage />} />
@@ -447,10 +490,10 @@ export default function App() {
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          </PageTransitionShell>
+          </AnimatedRoutes>
           <AskQueueLessWidget />
         </BrowserRouter>
+        </MotionPreferencesBridge>
       </AppProvider>
     </ErrorBoundary>
   );

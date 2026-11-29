@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, Bell, CheckCircle2, Info, Sparkles, X } from 'lucide-react';
+import { MOTION_EASE } from './MotionPrimitives.tsx';
 
 export interface ToastItem {
   id: string;
@@ -172,8 +174,6 @@ export const ToastViewport: React.FC<{
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
 }> = ({ toasts, onDismiss }) => {
-  if (toasts.length === 0) return null;
-
   return (
     <div
       role="region"
@@ -181,57 +181,64 @@ export const ToastViewport: React.FC<{
       aria-live="polite"
       className="fixed top-4 right-4 z-[60] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"
     >
-      {toasts.map((toast) => {
-        const icon =
-          toast.variant === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-          ) : toast.variant === 'error' ? (
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-          ) : toast.variant === 'alert' ? (
-            <Bell className="w-4 h-4 text-[#00D9FF] shrink-0 mt-0.5" />
-          ) : (
-            <Info className="w-4 h-4 text-[#67E8F9] shrink-0 mt-0.5" />
-          );
+      <AnimatePresence initial={false}>
+        {toasts.map((toast) => {
+          const icon =
+            toast.variant === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            ) : toast.variant === 'error' ? (
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            ) : toast.variant === 'alert' ? (
+              <Bell className="w-4 h-4 text-[#00D9FF] shrink-0 mt-0.5" />
+            ) : (
+              <Info className="w-4 h-4 text-[#67E8F9] shrink-0 mt-0.5" />
+            );
 
-        const borderTone =
-          toast.variant === 'error'
-            ? 'border-rose-400/50'
-            : toast.variant === 'success'
-              ? 'border-emerald-400/50'
-              : 'border-[#00D9FF]/45';
+          const borderTone =
+            toast.variant === 'error'
+              ? 'border-rose-400/50'
+              : toast.variant === 'success'
+                ? 'border-emerald-400/50'
+                : 'border-[#00D9FF]/45';
 
-        return (
-          <div
-            key={toast.id}
-            className={`pointer-events-auto ql-glass-strong rounded-xl p-3.5 border ${borderTone} shadow-2xl flex items-start gap-3 animate-[ql-toast-in_200ms_ease-out]`}
-          >
-            {icon}
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-semibold text-[#F2F6FF] leading-snug">{toast.title}</div>
-              {toast.message && (
-                <p className="text-xs text-slate-300 mt-0.5 leading-relaxed line-clamp-3">{toast.message}</p>
-              )}
-              {toast.actionLabel && toast.actionPath && (
-                <Link
-                  to={toast.actionPath}
-                  onClick={() => onDismiss(toast.id)}
-                  className="inline-block mt-1.5 text-xs font-semibold text-[#00D9FF] hover:underline"
-                >
-                  {toast.actionLabel} &rarr;
-                </Link>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => onDismiss(toast.id)}
-              className="text-slate-400 hover:text-white p-1 rounded-md"
-              aria-label="Dismiss notification"
+          return (
+            <motion.div
+              key={toast.id}
+              layout
+              initial={{ opacity: 0, x: 24, scale: 0.97 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 24, scale: 0.97 }}
+              transition={{ duration: 0.24, ease: MOTION_EASE }}
+              className={`pointer-events-auto ql-glass-strong rounded-xl p-3.5 border ${borderTone} shadow-2xl flex items-start gap-3`}
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        );
-      })}
+              {icon}
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-semibold text-[#F2F6FF] leading-snug">{toast.title}</div>
+                {toast.message && (
+                  <p className="text-xs text-slate-300 mt-0.5 leading-relaxed line-clamp-3">{toast.message}</p>
+                )}
+                {toast.actionLabel && toast.actionPath && (
+                  <Link
+                    to={toast.actionPath}
+                    onClick={() => onDismiss(toast.id)}
+                    className="inline-block mt-1.5 text-xs font-semibold text-[#00D9FF] hover:underline"
+                  >
+                    {toast.actionLabel} &rarr;
+                  </Link>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => onDismiss(toast.id)}
+                className="text-slate-400 hover:text-white p-1 rounded-md transition-colors"
+                aria-label="Dismiss notification"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
     </div>
   );
 };

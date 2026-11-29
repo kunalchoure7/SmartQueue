@@ -94,7 +94,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/live-board/br-apex-bhopal" className="text-slate-300 hover:text-cyan-300 hover:underline underline-offset-4 transition-colors">
+                <Link to="/live-board" className="text-slate-300 hover:text-cyan-300 hover:underline underline-offset-4 transition-colors">
                   {t('nav.liveBoard')}
                 </Link>
               </li>

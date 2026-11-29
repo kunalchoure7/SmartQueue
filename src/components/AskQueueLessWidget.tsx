@@ -35,11 +35,18 @@ export const AskQueueLessWidget: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  // Hide floating widget on full-screen TV Live Boards & Kiosk screens
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFs = () => setIsNativeFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  // Hide floating widget on self-service touch kiosks or when Live Board is in TV full-screen mode
   const isFullscreenDisplay =
-    location.pathname === '/live-board' ||
-    location.pathname.startsWith('/live-board/') ||
-    location.pathname.startsWith('/kiosk/');
+    location.pathname.startsWith('/kiosk/') ||
+    (isNativeFullscreen && (location.pathname === '/live-board' || location.pathname.startsWith('/live-board/')));
 
   const suggestedQuestions = useMemo(() => {
     const p = location.pathname;

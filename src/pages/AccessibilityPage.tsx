@@ -16,6 +16,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { Footer } from '../components/Footer.tsx';
+import { ScrollReveal, StaggerGroup, StaggerItem } from '../components/MotionPrimitives.tsx';
 import { Navbar } from '../components/Navbar.tsx';
 import { useApp, type FontScale } from '../context/AppContext.tsx';
 import { getLanguageDef, SUPPORTED_LANGUAGES } from '../shared/i18n.ts';
@@ -146,7 +147,7 @@ export const AccessibilityPage: React.FC = () => {
 
       <main className="flex-1 pb-24">
         <section className="border-b border-blue-400/15 bg-[#0B1225]/70 py-14 sm:py-16">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollReveal className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <p className="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-300">
               Inclusive Queue Experience
             </p>
@@ -182,12 +183,37 @@ export const AccessibilityPage: React.FC = () => {
                 </button>
               </div>
             )}
-          </div>
+          </ScrollReveal>
         </section>
 
         <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+          {/* Inclusion Highlights (moved from Homepage) */}
+          <StaggerGroup className="grid sm:grid-cols-3 gap-4">
+            <StaggerItem className="ql-pearl-glass rounded-2xl p-5">
+              <Globe className="w-5 h-5 text-[#246BFD] mb-2.5" aria-hidden="true" />
+              <h2 className="font-semibold text-sm text-[#0B1225]">12 Regional Languages</h2>
+              <p className="text-xs text-slate-700 mt-1">
+                Hindi, Bengali, Marathi, Tamil, Telugu, Urdu (RTL), and more with instant interface updates.
+              </p>
+            </StaggerItem>
+            <StaggerItem className="ql-pearl-glass rounded-2xl p-5">
+              <Mic className="w-5 h-5 text-[#246BFD] mb-2.5" aria-hidden="true" />
+              <h2 className="font-semibold text-sm text-[#0B1225]">Voice-Assisted Booking</h2>
+              <p className="text-xs text-slate-700 mt-1">
+                Speak your city and service with manual confirmation before booking where speech recognition is supported.
+              </p>
+            </StaggerItem>
+            <StaggerItem className="ql-pearl-glass rounded-2xl p-5">
+              <Accessibility className="w-5 h-5 text-[#246BFD] mb-2.5" aria-hidden="true" />
+              <h2 className="font-semibold text-sm text-[#0B1225]">Senior Citizen &amp; Caregiver Friendly</h2>
+              <p className="text-xs text-slate-700 mt-1">
+                Easy Access Mode, larger tap targets, high contrast, and family profile priority booking.
+              </p>
+            </StaggerItem>
+          </StaggerGroup>
+
           {/* Adjustable Font Size Scale */}
-          <div className="ql-glass rounded-2xl p-6 space-y-4">
+          <ScrollReveal className="ql-glass rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <Type className="w-5 h-5 text-cyan-300" />
@@ -226,7 +252,7 @@ export const AccessibilityPage: React.FC = () => {
                 })}
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Display, Reading & Audio Modes */}
           <div>
