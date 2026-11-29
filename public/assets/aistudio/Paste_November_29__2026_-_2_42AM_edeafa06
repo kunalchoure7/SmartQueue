@@ -1,0 +1,1588 @@
+# MASTER PROJECT PROMPT — QUEUELESS
+## Complete AI-Powered, Region-Based Digital Queue Management Platform
+
+Act as a senior full-stack software architect, UI/UX designer, database engineer, AI integration specialist and security engineer.
+
+Build a complete, professional, responsive, production-oriented digital queue management web application named **QueueLess**.
+
+This is a fresh project. Build the complete application from the beginning according to the specifications below.
+
+Do not create just a landing page or static frontend prototype. Build a complete application with functional frontend, backend, database architecture, authentication, role-based dashboards, APIs and real-time queue functionality.
+
+The application should be designed for hospitals, clinics, banks, government offices, salons, restaurants, educational institutions, service centres and other organisations that manage customer queues.
+
+**Core tagline:**
+
+"Your Time Matters. Leave the Queue Behind."
+
+The main purpose is to allow customers to book a queue token remotely, monitor their live position, receive notifications and arrive when their turn approaches instead of physically waiting in long queues.
+
+---
+
+# 1. TECHNOLOGY STACK
+
+Use the following technology stack:
+
+### Frontend
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Lucide React icons
+- Responsive component-based architecture
+
+### Backend
+- Node.js
+- Express.js
+- TypeScript
+- REST APIs
+- WebSockets for real-time queue updates
+
+### Database and Services
+- PostgreSQL as the primary relational database.
+- Drizzle ORM for database schema, queries and migrations.
+- Firebase Authentication where appropriate.
+- Firebase Cloud Messaging for push notifications.
+- Secure server-side API integrations.
+
+### Additional technologies
+- QR code generation and verification.
+- PWA support.
+- Browser speech recognition where supported.
+- Text-to-speech where supported.
+- AI API integration through secure backend endpoints.
+
+Do not place secret keys or API credentials in frontend code.
+
+If an external service is not configured, the application must still start and clearly indicate which optional integration is unavailable.
+
+Do not use incompatible database adapters or pretend that Firebase Realtime Database is a PostgreSQL database.
+
+---
+
+# 2. BRANDING AND DESIGN SYSTEM
+
+The website must have a clean, modern, premium and professional design.
+
+### Main visual identity
+
+Use the original QueueLess design direction:
+
+- Primary background: White.
+- Primary colour: Bright royal blue.
+- Secondary colour: Dark navy.
+- Headings: Dark navy or near-black.
+- Body text: Blue-grey.
+- Borders: Light grey.
+- Cards: White with subtle shadows.
+- Buttons: Blue with rounded corners.
+- Icons: Clean Lucide icons.
+
+Avoid making the entire public website dark-themed.
+
+Use dark navy selectively for emphasis, dashboards and highlighted sections.
+
+### Design requirements
+
+- Professional typography.
+- Consistent spacing.
+- Rounded cards and buttons.
+- Subtle hover animations.
+- Smooth transitions.
+- Clear visual hierarchy.
+- Attractive icons.
+- Proper alignment.
+- Accessible colour contrast.
+- No unnecessary decorative elements.
+- No overcrowded sections.
+- No fake statistics or invented customer testimonials.
+
+The website should look like a professional SaaS product rather than a basic student project.
+
+---
+
+# 3. PUBLIC LANDING PAGE
+
+The root route `/` must open the public landing page first.
+
+Never directly open a customer or admin dashboard when a visitor enters the website.
+
+### Header navigation
+
+Create a clean white sticky navigation bar.
+
+Left:
+- QueueLess logo.
+
+Centre:
+- Home
+- How It Works
+- Organisations
+- Features
+- Live Board
+- Accessibility
+
+Right:
+- Language selector.
+- Login.
+- Get Started.
+
+Also provide a clear "Register Your Organisation" action in an appropriate location.
+
+Every navigation option must work.
+
+### Hero section
+
+Use a two-column layout.
+
+LEFT SIDE:
+
+Small blue label:
+
+"QueueLess Digital Queue Platform"
+
+Main heading:
+
+"Your Time Matters. Leave the Queue Behind."
+
+Supporting description:
+
+"Book your token online, track your queue in real time and arrive when your turn approaches."
+
+Buttons:
+
+1. Get Your Token
+2. Explore Organisations
+3. Register Your Organisation
+
+RIGHT SIDE:
+
+Display a professional, high-quality image of a modern hospital or service-centre reception.
+
+Use rounded corners and maintain balanced proportions.
+
+### Homepage sections
+
+After the hero section, add:
+
+1. How It Works.
+2. Why Choose QueueLess?
+3. For Customers and Families.
+4. For Organisations and Staff.
+5. Featured Capabilities.
+6. Accessibility and Inclusion.
+7. Call to Action.
+8. Footer.
+
+Keep the homepage simple and understandable. Do not display every technical feature on the homepage.
+
+### How It Works
+
+Display four cards:
+
+01 — Select Region & Organisation.
+
+02 — Choose a Service and Counter.
+
+03 — Receive Your Digital QR Token.
+
+04 — Track Your Position and Arrive on Time.
+
+Add a "Read Full Guide" link that opens a separate guide page.
+
+### Footer
+
+Include:
+
+- QueueLess branding.
+- Tagline.
+- Privacy Policy.
+- Terms of Service.
+- Organisations.
+- Live Board.
+- Accessibility.
+- Language selector.
+- Easy Access Mode.
+
+Do not invent contact email addresses, phone numbers or office addresses.
+
+---
+
+# 4. DEDICATED FEATURES PAGE
+
+Create a separate route:
+
+`/features`
+
+Add Features to the top navigation menu.
+
+Clicking Features must open a new page rather than simply scrolling to a homepage section.
+
+Create feature categories:
+
+A. Smart Digital Queue
+- Online Token Booking.
+- QR Tokens.
+- Live Queue Tracking.
+- Waiting Time Estimation.
+- Cancellation and Rescheduling.
+
+B. AI-Powered Features
+- QueueLess AI Assistant.
+- Crowd Prediction.
+- Smart Branch Recommendations.
+- Intelligent Waiting-Time Estimation.
+- Smart Notifications.
+
+C. Accessibility
+- Senior Citizen Priority.
+- Voice Booking.
+- Multilingual Interface.
+- Easy Access Mode.
+- Family and Caregiver Booking.
+
+D. Customer Experience
+- Booking History.
+- Feedback and Ratings.
+- Document Checklist.
+- Notifications.
+- Digital Receipts.
+
+E. Organisation Management
+- Multiple Branches.
+- Service and Counter Management.
+- Staff Management.
+- Walk-in Integration.
+- Public Live Board.
+
+F. Administration
+- Reports.
+- Analytics.
+- User Management.
+- Organisation Verification.
+- Queue Monitoring.
+
+Use professional feature cards with icons and short explanations.
+
+Where a feature has a dedicated working page, link to that page. Never create fake links.
+
+---
+
+# 5. REGION-BASED LOCATION SYSTEM — VERY IMPORTANT
+
+This is one of the most important parts of QueueLess.
+
+Create a proper region-based organisation discovery and filtering system.
+
+The application must support customers searching for organisations according to their geographical location.
+
+### India location hierarchy
+
+Implement the following cascading location selection:
+
+1. Country.
+2. State or Union Territory.
+3. District.
+4. City or Town.
+5. Locality or Area.
+6. Organisation.
+7. Branch.
+
+### India coverage
+
+Include all 28 Indian States:
+
+1. Andhra Pradesh
+2. Arunachal Pradesh
+3. Assam
+4. Bihar
+5. Chhattisgarh
+6. Goa
+7. Gujarat
+8. Haryana
+9. Himachal Pradesh
+10. Jharkhand
+11. Karnataka
+12. Kerala
+13. Madhya Pradesh
+14. Maharashtra
+15. Manipur
+16. Meghalaya
+17. Mizoram
+18. Nagaland
+19. Odisha
+20. Punjab
+21. Rajasthan
+22. Sikkim
+23. Tamil Nadu
+24. Telangana
+25. Tripura
+26. Uttar Pradesh
+27. Uttarakhand
+28. West Bengal
+
+Include all 8 Union Territories:
+
+1. Andaman and Nicobar Islands
+2. Chandigarh
+3. Dadra and Nagar Haveli and Daman and Diu
+4. Delhi
+5. Jammu and Kashmir
+6. Ladakh
+7. Lakshadweep
+8. Puducherry
+
+### Region selection behaviour
+
+When a customer selects:
+
+Country → India
+
+Show all 28 States and 8 Union Territories.
+
+When the customer selects a state or UT:
+
+Show the relevant districts.
+
+When the customer selects a district:
+
+Show its available cities and towns.
+
+When the customer selects a city:
+
+Show available localities and nearby approved organisation branches.
+
+Only show branches that match the selected geographical filters.
+
+### Search functionality
+
+Provide:
+
+- Search by organisation name.
+- Search by service.
+- Search by state.
+- Search by district.
+- Search by city.
+- Search by locality.
+- Nearby organisation discovery when location permission is granted.
+- Manual location selection when permission is denied.
+
+Do not force customers to share GPS location.
+
+### Region management
+
+Organisation registration must require:
+
+- Country.
+- State/UT.
+- District.
+- City.
+- Locality.
+- Complete branch address.
+- Optional geographical coordinates.
+
+Allow authorised administrators to update location data.
+
+Use a maintainable geographical dataset or location API. Do not hardcode incomplete district and city lists or show fake location results.
+
+Design the database to support additional countries and regions in the future.
+
+---
+
+# 6. USER AUTHENTICATION AND ROLE MANAGEMENT
+
+Create secure registration and login.
+
+Support the following roles:
+
+1. Customer.
+2. Organisation Owner.
+3. Organisation Admin.
+4. Staff Operator.
+5. Platform Administrator.
+
+Implement:
+
+- Email and password authentication.
+- Email verification.
+- Secure password hashing where custom authentication is used.
+- Forgot password.
+- Password reset.
+- Session management.
+- Protected routes.
+- Role-based permissions.
+- Logout.
+- Account profile management.
+
+Do not allow customers to access staff or administrator dashboards.
+
+---
+
+# 7. CUSTOMER DASHBOARD
+
+Create a professional customer dashboard.
+
+Route:
+
+`/customer/dashboard`
+
+Dashboard should include:
+
+- Welcome section.
+- Current active token.
+- Current queue position.
+- Estimated waiting time.
+- Organisation and branch information.
+- Upcoming appointments or bookings.
+- Recent booking history.
+- Notifications.
+- Quick booking button.
+
+### Customer navigation
+
+Include:
+
+- Dashboard.
+- Discover Organisations.
+- Book a Token.
+- My Active Tokens.
+- Booking History.
+- Notifications.
+- Family Bookings.
+- Feedback.
+- Profile.
+- Accessibility Settings.
+- Help and AI Assistant.
+
+Every navigation item must open its correct page.
+
+---
+
+# 8. ORGANISATION DISCOVERY
+
+Create a dedicated discovery page:
+
+`/organisations`
+
+Customers can discover approved organisations.
+
+Organisation categories:
+
+- Hospitals.
+- Clinics.
+- Banks.
+- Government Offices.
+- Salons.
+- Restaurants.
+- Educational Institutions.
+- Service Centres.
+- Other Services.
+
+Each organisation card should display:
+
+- Organisation name.
+- Category.
+- Logo or image.
+- Location.
+- Available branches.
+- Available services.
+- Current queue status where available.
+- Average estimated waiting time where data exists.
+- Open or closed status based on configured operating hours.
+
+Provide filtering and sorting.
+
+Only show organisations approved by the platform administrator in public discovery.
+
+---
+
+# 9. DIGITAL TOKEN BOOKING SYSTEM
+
+Create a complete booking flow.
+
+Route:
+
+`/customer/book`
+
+### Booking steps
+
+Step 1: Select Country, State, District, City and Locality.
+
+Step 2: Select Organisation.
+
+Step 3: Select Branch.
+
+Step 4: Select Service.
+
+Step 5: Select Counter or available time slot.
+
+Step 6: Select booking for yourself or a family member.
+
+Step 7: Select senior citizen priority if eligible and supported by that organisation.
+
+Step 8: Review booking information.
+
+Step 9: Confirm booking.
+
+Step 10: Generate digital token and QR code.
+
+### Token details
+
+Every booking must have:
+
+- Unique token number.
+- Unique booking ID.
+- Unique QR verification identifier.
+- Organisation name.
+- Branch.
+- Service.
+- Counter.
+- Booking date.
+- Booking time.
+- Current queue position.
+- Estimated waiting time.
+- Booking status.
+
+### Queue generation
+
+Implement atomic token generation to prevent duplicate tokens when multiple users book simultaneously.
+
+Do not generate fake tokens on the frontend.
+
+The backend must be responsible for token allocation and booking validation.
+
+---
+
+# 10. QR CODE TOKEN SYSTEM
+
+Generate a unique QR code for every confirmed token.
+
+QR code should be verifiable by authorised staff.
+
+When scanned:
+
+- Verify token authenticity.
+- Verify organisation and branch.
+- Display valid booking details.
+- Prevent unauthorised reuse.
+- Update check-in status when permitted.
+
+Do not place sensitive personal information directly inside the QR code.
+
+Use secure server-side verification.
+
+---
+
+# 11. LIVE QUEUE TRACKING
+
+Create a dedicated live tracking page.
+
+Route:
+
+`/customer/track/:tokenId`
+
+Display:
+
+- Token number.
+- Now Serving.
+- Your Position.
+- Next Tokens.
+- Estimated Waiting Time.
+- Counter Status.
+- Queue Progress.
+- Last Updated Time.
+
+Use WebSockets or an appropriate real-time system.
+
+When staff serves the next customer, connected customer screens should update automatically.
+
+If the real-time connection fails, provide a safe fallback using periodic refresh.
+
+Never show randomly changing queue positions or fabricated live statistics.
+
+---
+
+# 12. SMART WAITING-TIME ESTIMATION AND CROWD PREDICTION
+
+Implement a smart waiting-time estimation system.
+
+Use:
+
+- Number of people ahead.
+- Average service duration.
+- Historical service time.
+- Current active counters.
+- Counter availability.
+- Queue movement.
+- Breaks and operating hours.
+
+Provide a realistic estimated waiting time.
+
+Also create an AI-based crowd prediction module.
+
+It should estimate expected crowd levels based on available historical and current data.
+
+Display:
+
+- Low Crowd.
+- Moderate Crowd.
+- High Crowd.
+
+Clearly indicate whether a prediction is based on historical data or live data.
+
+If insufficient data exists, show "Insufficient data for reliable prediction" instead of inventing predictions.
+
+---
+
+# 13. CANCELLATION AND RESCHEDULING
+
+Customers should be able to:
+
+- Cancel an eligible token.
+- Reschedule an eligible token.
+- View cancellation status.
+- View updated booking details.
+- Receive confirmation notifications.
+
+Implement server-side validation.
+
+Do not allow rescheduling into unavailable slots.
+
+Do not allow cancellation of completed bookings.
+
+Maintain a complete booking audit history.
+
+---
+
+# 14. CUSTOMER BOOKING HISTORY
+
+Create:
+
+`/customer/history`
+
+Show all previous bookings.
+
+Categories:
+
+- All.
+- Upcoming.
+- Active.
+- Completed.
+- Cancelled.
+- Missed.
+
+Each history record should display:
+
+- Token number.
+- Organisation.
+- Branch.
+- Service.
+- Booking date.
+- Booking time.
+- Status.
+- Waiting-time information where available.
+
+Provide:
+
+- Search.
+- Date filters.
+- Status filters.
+- Booking details.
+- Rebook option where availability exists.
+- Download receipt where applicable.
+- Feedback history.
+
+All history must be stored in the database and visible only to the authorised customer.
+
+---
+
+# 15. SENIOR CITIZEN PRIORITY
+
+Implement a senior citizen accessibility and priority feature.
+
+Allow eligible customers to request priority where the organisation supports it.
+
+Requirements:
+
+- Clearly display the priority option during booking.
+- Allow booking on behalf of a senior family member.
+- Provide staff-side verification.
+- Configure priority rules per organisation.
+- Maintain fair queue handling.
+- Prevent abuse of priority functionality.
+- Record priority usage in the booking system.
+
+Do not automatically move every priority token ahead without applying the organisation's configured fairness rules.
+
+---
+
+# 16. FAMILY AND CAREGIVER BOOKING
+
+Allow a customer to book tokens on behalf of:
+
+- Parents.
+- Senior family members.
+- Dependants.
+- Other permitted family members.
+
+Allow management of family profiles with appropriate consent and privacy controls.
+
+Display whose booking is being made.
+
+Keep each booking linked to the correct customer and beneficiary.
+
+---
+
+# 17. MULTILINGUAL SUPPORT — SCALABLE LANGUAGE SYSTEM
+
+Create a scalable internationalisation architecture.
+
+The interface should not be limited to only three languages.
+
+Initial languages should include:
+
+- English.
+- Hindi.
+- Bengali.
+- Marathi.
+- Telugu.
+- Tamil.
+- Gujarati.
+- Kannada.
+- Malayalam.
+- Punjabi.
+- Odia.
+- Urdu.
+
+Design the architecture to support 100+ languages through translation resources.
+
+Requirements:
+
+- Language selector.
+- Translated navigation.
+- Translated buttons.
+- Translated form labels.
+- Translated validation messages.
+- Translated notifications.
+- Translated booking instructions.
+- Persistent language preference.
+- Proper Unicode support.
+- Correct font rendering.
+- Right-to-left layout support where required.
+
+Do not simply change the language name while keeping the interface in English.
+
+Only mark a language as fully supported when its translation resources are actually available.
+
+For missing translations, provide a clear fallback.
+
+---
+
+# 18. VOICE-BASED BOOKING
+
+Create a voice booking experience.
+
+Customers should be able to use speech instead of typing.
+
+Example interaction:
+
+Customer says:
+"I want to book a token at a hospital near Bhopal."
+
+The system should:
+
+1. Recognise speech where supported.
+2. Understand the requested service and location.
+3. Ask for missing details.
+4. Show matching organisations.
+5. Allow branch selection.
+6. Allow service selection.
+7. Confirm booking details.
+8. Ask for final confirmation.
+9. Create the booking only after confirmation.
+
+Support Hindi and English initially, with additional languages where speech providers support them.
+
+Provide a manual alternative for users whose browsers do not support speech recognition.
+
+Do not claim that voice recognition works in every browser or language.
+
+---
+
+# 19. QUEUELESS AI ASSISTANT
+
+Create a floating AI Assistant named:
+
+"Ask QueueLess"
+
+Position it at the bottom-right corner.
+
+### Appearance
+
+- Blue floating button.
+- Chat icon.
+- Proper z-index.
+- Responsive layout.
+- Must not overlap important buttons or form fields.
+
+### Assistant capabilities
+
+The assistant should help users:
+
+- Understand how QueueLess works.
+- Discover organisations.
+- Find services and branches.
+- Understand region selection.
+- Book digital tokens.
+- Track current tokens.
+- Find booking history.
+- Cancel or reschedule eligible bookings.
+- Understand QR codes.
+- Use voice booking.
+- Change languages.
+- Enable Easy Access Mode.
+- Understand notifications.
+
+### Context-aware support
+
+The assistant should understand the current page and provide relevant help.
+
+For example:
+
+On the booking page, explain booking steps.
+
+On the history page, explain previous bookings.
+
+On the organisation registration page, explain registration requirements.
+
+### Additional capabilities
+
+- Chat history.
+- Suggested questions.
+- Language-aware responses.
+- Voice input where supported.
+- Text-to-speech where supported.
+- Quick action links.
+- Clear conversation option.
+
+### Security
+
+- Use a secure server-side AI integration.
+- Never expose API keys.
+- Never allow the assistant to execute arbitrary database queries.
+- Require confirmation before performing important account actions.
+- Respect user permissions.
+- Do not invent booking information.
+
+If AI credentials are missing, provide a clear fallback help system rather than breaking the application.
+
+---
+
+# 20. SMART NOTIFICATIONS
+
+Create a notification centre.
+
+Support:
+
+- Booking confirmation.
+- Token generated.
+- Queue position updated.
+- Your turn approaching.
+- Counter changed.
+- Delay notification.
+- Cancellation confirmation.
+- Rescheduling confirmation.
+- Booking reminders.
+- Service completion.
+
+Notification channels:
+
+- In-app notifications.
+- Browser notifications.
+- Firebase push notifications when configured.
+- Email when SMTP is configured.
+- SMS when a supported provider is configured.
+
+Allow users to manage notification preferences.
+
+Do not claim an SMS or email was delivered unless the provider confirms delivery.
+
+External notification services must be optional until their genuine credentials are configured.
+
+---
+
+# 21. FEEDBACK AND RATINGS
+
+After a completed booking, allow customers to submit feedback.
+
+Include:
+
+- Star rating.
+- Service experience.
+- Waiting-time experience.
+- Optional written feedback.
+
+Allow organisation administrators to view feedback and ratings.
+
+Prevent duplicate feedback for the same eligible booking.
+
+Use genuine submitted ratings only.
+
+---
+
+# 22. ORGANISATION REGISTRATION
+
+Create a dedicated public page:
+
+`/register-organisation`
+
+Any eligible organisation should be able to apply.
+
+Support:
+
+- Hospitals.
+- Clinics.
+- Banks.
+- Government offices.
+- Salons.
+- Restaurants.
+- Educational institutions.
+- Service centres.
+- Other service providers.
+
+### Registration details
+
+Collect:
+
+- Organisation name.
+- Organisation category.
+- Owner name.
+- Official email.
+- Contact number.
+- Country.
+- State/UT.
+- District.
+- City.
+- Locality.
+- Address.
+- Organisation description.
+- Verification documents where applicable.
+
+### Registration status
+
+- Pending.
+- Under Review.
+- Approved.
+- Rejected.
+- Suspended.
+
+New organisations must not become publicly bookable before approval.
+
+Send applications to the Platform Administrator.
+
+---
+
+# 23. MULTI-BRANCH ORGANISATION MANAGEMENT
+
+After approval, organisation owners should be able to manage multiple branches.
+
+Organisation dashboard should include:
+
+- Overview.
+- Branches.
+- Services.
+- Counters.
+- Staff.
+- Queue Management.
+- Walk-in Tokens.
+- Live Board.
+- Customers.
+- Reports.
+- Feedback.
+- Settings.
+
+### Branch management
+
+Allow owners to:
+
+- Add branches.
+- Edit branch details.
+- Configure region and address.
+- Set operating hours.
+- Manage holidays.
+- Enable or disable services.
+- Manage counters.
+
+### Service management
+
+Allow configuration of:
+
+- Service name.
+- Description.
+- Average service duration.
+- Required documents.
+- Available counters.
+- Operating hours.
+- Booking limits.
+- Priority eligibility.
+
+---
+
+# 24. STAFF DASHBOARD
+
+Create a dedicated staff portal.
+
+Route:
+
+`/staff/dashboard`
+
+Staff should be able to:
+
+- View assigned branch.
+- View assigned counters.
+- See current queue.
+- View now-serving token.
+- Call next token.
+- Mark customer as serving.
+- Mark service completed.
+- Mark no-show.
+- Pause or resume queue where authorised.
+- Verify customer QR tokens.
+- Check in walk-in customers.
+- View service history.
+
+All queue changes must be saved in the backend and broadcast to relevant connected screens.
+
+Staff should only access authorised branches and counters.
+
+---
+
+# 25. PUBLIC LIVE QUEUE BOARD
+
+Create a public live queue display.
+
+Route:
+
+`/live-board/:branchId`
+
+Display:
+
+- Organisation name.
+- Branch.
+- Counter names.
+- Now Serving.
+- Next Tokens.
+- Queue status.
+- Important announcements.
+
+Use large readable text for TV and reception screens.
+
+Do not expose private customer information.
+
+Update automatically using real-time events.
+
+---
+
+# 26. SELF-SERVICE KIOSK MODE
+
+Create a dedicated kiosk interface.
+
+Route:
+
+`/kiosk/:branchId`
+
+Designed for touchscreen displays.
+
+Allow customers to:
+
+- Select a language.
+- Select a service.
+- Select a counter where applicable.
+- Enter required booking details.
+- Generate a walk-in token.
+- Print or display a token.
+
+Use large buttons, clear instructions and minimal typing.
+
+Provide a reset-to-home action after completion.
+
+---
+
+# 27. PLATFORM ADMINISTRATOR DASHBOARD
+
+Create:
+
+`/admin/dashboard`
+
+The Platform Administrator should be able to:
+
+- View platform overview.
+- Review organisation applications.
+- Approve or reject organisations.
+- Suspend organisations.
+- Manage users.
+- Manage organisation categories.
+- Manage supported countries and regions.
+- Manage language resources.
+- Monitor platform-wide queues.
+- View analytics.
+- Review feedback.
+- Manage system settings.
+- View integration configuration status.
+- Monitor security and audit logs.
+
+Only authorised platform administrators can access this dashboard.
+
+---
+
+# 28. AI DOCUMENT CHECKLIST ASSISTANT
+
+Create a document assistance feature.
+
+Before booking a service, show customers the documents required by that organisation and service.
+
+For example:
+
+- Required documents.
+- Optional documents.
+- Preparation instructions.
+- Service-specific checklist.
+
+Use information configured by the organisation.
+
+Do not invent legal or medical document requirements.
+
+Allow customers to mark checklist items as prepared.
+
+---
+
+# 29. SMART BRANCH RECOMMENDATION
+
+When customers search for an organisation, recommend suitable branches using:
+
+- Selected location.
+- Distance, when location is available.
+- Available services.
+- Operating hours.
+- Current queue load.
+- Estimated waiting time.
+- Booking availability.
+
+Explain why a branch is recommended.
+
+Do not claim a branch is nearest or available without reliable data.
+
+---
+
+# 30. WALK-IN QUEUE INTEGRATION AND NO-SHOW MANAGEMENT
+
+Support both online and physical walk-in customers.
+
+Staff should be able to register walk-in tokens.
+
+Online and walk-in customers must be managed by a consistent queue engine.
+
+Allow organisations to configure:
+
+- Queue rules.
+- No-show grace period.
+- Re-call policy.
+- Token expiration.
+- Counter assignment.
+- Pause and resume rules.
+
+Maintain an audit trail.
+
+Never silently delete missed or cancelled bookings.
+
+---
+
+# 31. ANALYTICS AND DAILY REPORTS
+
+Create organisation analytics.
+
+Display:
+
+- Total tokens.
+- Completed bookings.
+- Cancelled bookings.
+- Missed bookings.
+- Average waiting time.
+- Average service time.
+- Counter performance.
+- Branch performance.
+- Peak hours.
+- Daily and weekly trends.
+
+Allow authorised administrators to export reports in supported formats.
+
+Use actual database records.
+
+Show an empty state when no data is available instead of invented statistics.
+
+---
+
+# 32. ACCESSIBILITY AND EASY ACCESS MODE
+
+Create a dedicated Accessibility page.
+
+Route:
+
+`/accessibility`
+
+Include:
+
+- Easy Access Mode.
+- Larger text.
+- High contrast.
+- Clear button labels.
+- Keyboard navigation.
+- Screen-reader-friendly structure.
+- Visible focus indicators.
+- Voice booking.
+- Multilingual controls.
+- Simplified booking instructions.
+- Reduced motion preference.
+
+Easy Access Mode should simplify the interface for senior citizens and first-time digital users.
+
+Make the application usable without relying entirely on a mouse, keyboard or voice input.
+
+---
+
+# 33. DATABASE DESIGN
+
+Design a proper relational database with appropriate relationships and indexes.
+
+Include tables such as:
+
+- users
+- user_profiles
+- family_members
+- organisations
+- organisation_applications
+- organisation_categories
+- branches
+- countries
+- states
+- districts
+- cities
+- localities
+- services
+- counters
+- staff_members
+- staff_assignments
+- bookings
+- tokens
+- queue_events
+- qr_verifications
+- notifications
+- feedback
+- booking_history
+- operating_hours
+- holidays
+- document_checklists
+- language_resources
+- audit_logs
+- integration_settings
+
+Use:
+
+- Foreign keys.
+- Appropriate indexes.
+- Unique constraints.
+- Database transactions.
+- Validation.
+- Proper tenant isolation.
+- Created and updated timestamps.
+- Soft deletion where appropriate.
+
+An organisation must only access its own data and authorised branches.
+
+A customer must only access their own private bookings and profile information.
+
+---
+
+# 34. SECURITY AND PRIVACY
+
+Implement:
+
+- Authentication.
+- Role-based authorisation.
+- Organisation-level data isolation.
+- Input validation.
+- Rate limiting.
+- Secure session handling.
+- CSRF protection where applicable.
+- Secure password handling.
+- Server-side permission checks.
+- Audit logging.
+- Safe error handling.
+- Environment variable management.
+
+Do not expose:
+
+- Passwords.
+- Secret keys.
+- Private customer records.
+- Sensitive personal information.
+- Internal verification tokens.
+
+Do not trust frontend-only permission checks.
+
+---
+
+# 35. COMPLETE ROUTING STRUCTURE
+
+Implement appropriate routes.
+
+### Public
+- `/`
+- `/how-it-works`
+- `/organisations`
+- `/features`
+- `/live-board/:branchId`
+- `/accessibility`
+- `/register-organisation`
+- `/login`
+- `/register`
+- `/privacy`
+- `/terms`
+
+### Customer
+- `/customer/dashboard`
+- `/customer/discover`
+- `/customer/book`
+- `/customer/active-tokens`
+- `/customer/history`
+- `/customer/track/:tokenId`
+- `/customer/notifications`
+- `/customer/family`
+- `/customer/feedback`
+- `/customer/profile`
+
+### Organisation
+- `/organisation/dashboard`
+- `/organisation/branches`
+- `/organisation/services`
+- `/organisation/counters`
+- `/organisation/staff`
+- `/organisation/queue`
+- `/organisation/reports`
+- `/organisation/feedback`
+- `/organisation/settings`
+
+### Staff
+- `/staff/dashboard`
+- `/staff/queue`
+- `/staff/qr-checkin`
+
+### Platform Admin
+- `/admin/dashboard`
+- `/admin/organisations`
+- `/admin/users`
+- `/admin/regions`
+- `/admin/languages`
+- `/admin/analytics`
+- `/admin/settings`
+- `/admin/audit-logs`
+
+### Kiosk
+- `/kiosk/:branchId`
+
+Protect all private routes.
+
+---
+
+# 36. FUNCTIONALITY REQUIREMENTS
+
+Every visible button, navigation link, form, card action and dropdown must have a defined working behaviour.
+
+Specifically test:
+
+- Login and registration.
+- Forgot password.
+- Region selection.
+- Organisation discovery.
+- Organisation registration.
+- Organisation approval.
+- Branch creation.
+- Service creation.
+- Counter creation.
+- Staff assignment.
+- Customer booking.
+- Token generation.
+- QR verification.
+- Live queue updates.
+- Queue processing.
+- Cancellation.
+- Rescheduling.
+- Booking history.
+- AI Assistant.
+- Voice booking.
+- Language selector.
+- Notifications.
+- Feedback.
+- Reports.
+- Admin permissions.
+
+Do not use fake success messages.
+
+Do not show a successful booking unless the backend confirms that it was created.
+
+Do not use random or hardcoded live queue information in production.
+
+Use seed data only for clearly identified development/testing environments.
+
+---
+
+# 37. RESPONSIVE DESIGN
+
+Test and optimise the application for:
+
+- 360px mobile.
+- 390px mobile.
+- 768px tablet.
+- 1024px laptop.
+- 1440px desktop.
+
+Requirements:
+
+- No horizontal overflow.
+- Responsive navigation.
+- Proper mobile cards.
+- Responsive tables.
+- Mobile-friendly booking steps.
+- Accessible forms.
+- AI Assistant must not overlap Continue, Next, Back or Submit buttons.
+- Chat windows must stay inside the viewport.
+- All controls must remain clickable.
+
+---
+
+# 38. TESTING AND QUALITY ASSURANCE
+
+Do not stop after creating the visual interface.
+
+Implement and test:
+
+- Frontend component tests.
+- Backend API tests.
+- Database integration tests.
+- Authentication tests.
+- Role permission tests.
+- Booking tests.
+- Duplicate token prevention.
+- Queue update tests.
+- QR verification tests.
+- Region filtering tests.
+- Notification fallback tests.
+- Responsive layout tests.
+- End-to-end customer booking flow.
+
+Test the complete journey:
+
+1. Customer registers.
+2. Customer selects India.
+3. Customer selects state, district and city.
+4. Customer discovers an approved organisation.
+5. Customer selects branch and service.
+6. Customer books a token.
+7. System generates a unique QR token.
+8. Customer sees live queue position.
+9. Staff verifies QR.
+10. Staff serves the customer.
+11. Booking is marked completed.
+12. Customer can view the booking in history and submit feedback.
+
+Also test the organisation journey:
+
+1. Organisation registers.
+2. Platform admin reviews application.
+3. Admin approves organisation.
+4. Organisation creates branches.
+5. Organisation configures services and counters.
+6. Organisation assigns staff.
+7. Staff manages queue.
+8. Organisation views analytics.
+
+Fix errors before declaring the project complete.
+
+---
+
+# 39. PROJECT DOCUMENTATION AND DELIVERY
+
+Provide:
+
+- Complete project source code.
+- Clean folder structure.
+- README.md.
+- Installation instructions.
+- Environment variable example file.
+- Database schema.
+- Migration instructions.
+- Seed instructions.
+- API documentation.
+- Authentication and role documentation.
+- Deployment instructions.
+- Testing instructions.
+
+Never include real passwords or secret credentials in the repository.
+
+The application must run locally with clear setup instructions.
+
+Optional external integrations must fail gracefully when credentials are absent.
+
+---
+
+# 40. FINAL EXECUTION INSTRUCTIONS
+
+Build the application in a structured way.
+
+Recommended implementation order:
+
+1. Project setup and architecture.
+2. Database schema and migrations.
+3. Authentication and role permissions.
+4. Public landing page and navigation.
+5. Region-based location system.
+6. Organisation discovery and registration.
+7. Customer dashboard.
+8. Digital booking and QR tokens.
+9. Real-time queue engine.
+10. Staff dashboard.
+11. Organisation dashboard.
+12. Platform admin dashboard.
+13. AI Assistant.
+14. Voice and multilingual support.
+15. Notifications.
+16. Accessibility.
+17. Reports and analytics.
+18. Testing and documentation.
+
+Do not create placeholder pages and claim the application is complete.
+
+If a complex feature cannot be completed immediately, implement it in a clearly identified stage without breaking the rest of the application.
+
+Do not silently omit requested functionality.
+
+# FINAL PRODUCT VISION
+
+QueueLess must be a complete, accessible, region-based digital queue management platform.
+
+It must allow:
+
+- Customers to find nearby or region-specific organisations.
+- Customers to book tokens from home.
+- Customers to track queues in real time.
+- Senior citizens and family members to access priority and caregiver booking where supported.
+- People who cannot type to use voice-assisted booking where supported.
+- People who do not understand English to use properly translated interfaces.
+- Organisations across different industries to register and manage their own branches.
+- Staff to manage physical and online queues together.
+- Administrators to verify organisations and manage the platform.
+- Everyone to access a simple, clear and reliable digital queue experience.
+
+Build QueueLess as a cohesive, professional application with a consistent design, real backend functionality, secure architecture and reliable user experience.
+
+**Remember: A beautiful interface alone is not enough. Every major feature must have a real implementation, proper data flow, permission checks and tested behaviour.**

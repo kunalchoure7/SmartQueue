@@ -1,0 +1,10 @@
+{
+  "name": "SmartQueue",
+  "description": "Your Time Matters. Leave the Queue Behind. AI-powered, region-based digital queue management platform for hospitals, banks, government offices, clinics, and service centres.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
